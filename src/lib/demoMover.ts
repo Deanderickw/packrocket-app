@@ -21,7 +21,7 @@ function fresh() {
   ];
   return {
     jobs, photos: [] as string[],
-    listing: { Name: 'Otter & Sons (sample)', City: 'Philadelphia', State: 'PA', 'Pricing Type': 'hourly', 'Hourly Rate': 128, 'Starting price': 0, 'Crew Size': 2, Insurance: 'insured', 'Truck Color': '#F2B632', Logo: [] as { url: string }[], 'Truck Font': 'slab', 'Truck Line 1': 'Otter', 'Truck Line 2': '& Sons', Description: 'Two movers, one truck, and a lot of blankets.', Services: ['Apartments', 'Tight stairs', 'Packing'] } as Record<string, any>,
+    listing: { Name: 'Otter & Sons (sample)', City: 'Philadelphia', State: 'PA', 'Pricing Type': 'hourly', 'Hourly Rate': 128, 'Starting price': 0, 'Crew Size': 2, Insurance: 'insured', 'Truck Color': '#F2B632', Logo: [] as { url: string }[], 'Hero Photo': [] as { url: string }[], 'Truck Font': 'slab', 'Truck Line 1': 'Otter', 'Truck Line 2': '& Sons', Description: 'Two movers, one truck, and a lot of blankets.', Services: ['Apartments', 'Tight stairs', 'Packing'] } as Record<string, any>,
   };
 }
 let S = fresh();
@@ -43,6 +43,7 @@ export async function demoCall(path: string, opts: { body?: any; form?: any }): 
   if (path === '/api/movers/by-email') return { ok: true, record: { id: 'demo', fields: { ...S.listing, Photo: S.photos.map((url) => ({ url })) } } };
   if (path === '/api/update-listing') {
     Object.assign(S.listing, { 'Pricing Type': b.pricing_type, 'Hourly Rate': Number(b.hourly_rate) || 0, 'Starting price': Number(b.starting_price) || 0, 'Crew Size': b.crew_size, Insurance: b.insurance_status ?? '', 'Truck Color': b.truck_color, 'Truck Font': b.truck_font, 'Truck Line 1': b.truck_line1, 'Truck Line 2': b.truck_line2, Description: b.description, Services: b.services });
+    if (b.sample_cover !== undefined) S.listing['Hero Photo'] = b.sample_cover ? [{ url: b.sample_cover }] : [];
     if (b.sample_logo !== undefined) S.listing.Logo = b.sample_logo ? [{ url: b.sample_logo }] : [];
     if (Array.isArray(b.sample_photos)) S.photos = b.sample_photos;
     return { ok: true };

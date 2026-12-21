@@ -55,7 +55,8 @@ export function fromApi(r: Rec): Mover {
     rating: f.Rating ? Number(f.Rating) : null, reviews: null, miles: f._distanceMiles ?? null,
     city: [f.City, f.State].filter(Boolean).join(', '), lat: Number(f.Lat) || null, lng: Number(f.Lng) || null,
     area: list(f['Service Areas']).join(', '), tagline: list(f.Services).slice(0, 3).join(', ') || 'Local movers',
-    about: f.Description || '', services: list(f.Services), photos: [...(f['Hero Photo'] ?? []), ...(f.Photo ?? [])].map((p: any) => p.url).filter(Boolean),
+    about: f.Description || '', services: list(f.Services), photos: [...(f['Truck Font'] === 'crew' ? [] : f['Hero Photo'] ?? []), ...(f.Photo ?? [])].map((p: any) => p.url).filter(Boolean),
+    cover: f['Truck Font'] === 'crew' ? f['Hero Photo']?.[0]?.url || undefined : undefined,
     crew: f['Crew Size'] ? `${f['Crew Size']} movers${f['Crew Type'] === 'labor_only' ? ', you supply the truck' : ' and a truck'}` : f['Crew Label'] || '', replies: f['Response Time'] || '',
   };
 }
