@@ -7,13 +7,13 @@ import { fromApi } from '../../lib/movers';
 import { call, getSession } from '../../lib/api';
 import type { ArtName } from '../../ui/art';
 import { Art, back, Btn, Dock, Empty, H, Round, Segments, T, Top } from '../../ui/kit';
-import { ErrorLine, Field, niceDate, StatusChip } from '../../ui/form';
+import { ErrorLine, Field, niceDate, ReviewCard, StatusChip } from '../../ui/form';
 import { C } from '../../ui/theme';
 
 const WINDOWS = ['8 to 10 AM', '10 to noon', '1 to 3 PM'];
 export default function JobScreen() {
   const { id } = useLocalSearchParams<{ id: string }>(), { data, reload } = useLive(api.jobs), j = data?.find((x) => x.id === id);
-  const [kind, setKind] = useState<'Hourly' | 'Fixed price'>('Hourly'), [rate, setRate] = useState(''), [hours, setHours] = useState(3), [total, setTotal] = useState(''), [win, setWin] = useState(''), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false), [err, setErr] = useState('');
+  const [kind, setKind] = useState<'Hourly' | 'Fixed price'>('Hourly'), [rate, setRate] = useState(''), [hours, setHours] = useState(3), [total, setTotal] = useState(''), [win, setWin] = useState(''), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false), [err, setErr] = useState(''), [reply, setReply] = useState<string | null>(null);
   // Start the offer from the mover's usual pricing and the size of this load.
   useEffect(() => {
     if (!j) return;
@@ -36,6 +36,11 @@ export default function JobScreen() {
     {n > 0 && <><H size={20} style={{ marginTop: 20 }}>What's moving</H><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>{ITEMS.filter((i) => (j.items![i.id] ?? 0) > 0).map((i) => <View key={i.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: C.fill, borderRadius: 12, paddingRight: 12 }}><Art name={i.art as ArtName} w={40} h={36} /><T size={15} bold>{j.items![i.id]} {i.name.split(',')[0]}</T></View>)}</View></>}
     {j.status === 'booked' && <View style={{ marginTop: 22, gap: 10 }}><H size={20}>Booked</H><T>{j.customer_name} booked you at {money(j.offer_total ?? 0)}{j.offer_window ? `, arriving ${j.offer_window}` : ''}.</T>
       <View style={{ flexDirection: 'row', gap: 10 }}><Btn title="Message" style={{ flex: 1 }} onPress={() => router.push({ pathname: '/thread', params: { lead: j.id } })} /><Btn kind="soft" title="Call" style={{ flex: 1 }} onPress={() => Linking.openURL(`tel:${j.customer_phone}`)} /></View><T size={14} color={C.mut}>{j.customer_phone}</T></View>}
+    {!!j.review && <View style={{ marginTop: 24, gap: 10 }}><H size={20}>{j.customer_name.split(' ')[0]}'s review</H><ReviewCard r={j.review} mover="You" />
+      {reply === null ? <T bold color={C.green} onPress={() => setReply(j.review!.moverReply)} style={{ paddingVertical: 8 }}>{j.review.moverReply ? 'Edit your reply' : 'Reply publicly'}</T>
+        : <><Field label="Your reply" value={reply} onChange={(v) => setReply(v.slice(0, 600))} lines={3} placeholder="Thanks for trusting us with your move!" hint="Shows under the review on your profile. Keep it kind and short." />
+          <Btn title={busy ? 'Saving' : 'Post reply'} disabled={busy} onPress={() => act(async () => { await api.reply(j.review!.id, reply.trim()); setReply(null); })} /></>}
+    </View>}
     {(j.status === 'declined' || j.status === 'cancelled') && <T color={C.mut} style={{ marginTop: 20 }}>{j.status === 'declined' ? 'You declined this request.' : 'The customer canceled this request.'}</T>}
     {open && <View style={{ marginTop: 26, gap: 14 }}>
       <H size={22}>{j.status === 'offered' ? 'Your offer' : 'Send your price'}</H>

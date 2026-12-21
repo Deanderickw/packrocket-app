@@ -11,13 +11,16 @@ const now = () => new Date().toISOString();
 let n = 0; const id = () => `d${++n}`;
 
 function fresh() {
-  const d = upcomingDays(40);
+  const d = upcomingDays(40), ago = new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10);
   const jobs: Job[] = [
     { id: 'demo-1', status: 'sent', customer_name: 'Maya Lee', customer_phone: '(215) 555-0142', move_date: d[9], preferred_time: '8 to 10 AM', pickup_address: '412 Girard Ave, Philadelphia (Third floor, no elevator)', dropoff_address: '88 Bainbridge St, Philadelphia (Ground floor)', home_size: '1 bedroom', notes: 'The stairs turn halfway up. The couch came in through the window last time.', items: { sofa: 1, bed: 1, dresser: 1, tv: 1, lamp: 2, box: 18, plant: 2 }, messages: [] },
     { id: 'demo-2', status: 'sent', customer_name: 'Jordan Brooks', customer_phone: '(267) 555-0175', move_date: d[16], preferred_time: '1 to 3 PM', pickup_address: '1500 Spring Garden St, Philadelphia', dropoff_address: '22 Lancaster Ave, Ardmore', home_size: 'Studio', notes: '', items: { bed: 1, desk: 1, chair: 2, box: 10, bike: 1 }, messages: [] },
     { id: 'demo-3', status: 'offered', customer_name: 'Priya Shah', customer_phone: '(215) 555-0110', move_date: d[21], preferred_time: '10 to noon', pickup_address: '300 Arch St, Philadelphia', dropoff_address: '17 Elm Rd, Cherry Hill', home_size: '2 bedrooms', notes: 'Piano in the living room.', items: { sofa: 1, bed: 2, dresser: 2, piano: 1, box: 30 }, offer_pricing: 'fixed', offer_total: 1150, offer_window: '10 to noon', offer_message: 'Includes the piano with a dolly and boards.', messages: [] },
     { id: 'demo-4', status: 'booked', customer_name: 'Sam Ortiz', customer_phone: '(484) 555-0193', move_date: d[4], preferred_time: '8 to 10 AM', pickup_address: '901 Christian St, Philadelphia', dropoff_address: '45 Pine St, Philadelphia', home_size: '1 bedroom', notes: '', items: { sofa: 1, bed: 1, table: 1, chair: 4, box: 14 }, offer_pricing: 'hourly', offer_rate: 128, offer_hours: 3.5, offer_total: 448, offer_window: '8 to 10 AM', offer_message: 'Two of us, blankets and straps included.',
       messages: [{ id: id(), sender_type: 'customer', body: 'I booked you. See you then!', created_at: now() }, { id: id(), sender_type: 'mover', body: 'Thanks Sam. We will text when we leave the lot.', created_at: now() }, { id: id(), sender_type: 'customer', body: 'Park in the alley behind the building, the front is a bus stop.', created_at: now() }] },
+    { id: 'demo-5', status: 'booked', customer_name: 'Ana Ruiz', customer_phone: '(215) 555-0188', move_date: ago, preferred_time: '10 to noon', pickup_address: '220 Tasker St, Philadelphia', dropoff_address: '9 Elm Ln, Collingswood', home_size: '1 bedroom', notes: '', items: { sofa: 1, bed: 1, dresser: 1, box: 16 }, offer_pricing: 'hourly', offer_rate: 128, offer_hours: 4, offer_total: 512, offer_window: '10 to noon', offer_message: '',
+      review: { id: 'rv-1', rating: 5, comment: 'Dee and Nico wrapped everything twice and got the dresser up a tight stairwell without a scratch.', customerName: 'Ana R.', createdAt: ago, moveDate: ago, verified: true, moverReply: '' },
+      messages: [{ id: id(), sender_type: 'customer', body: 'Thank you both, everything made it!', created_at: now() }] },
   ];
   return {
     jobs, photos: [] as string[],
@@ -39,6 +42,8 @@ const photoUri = (form: any): string | null => {
 export async function demoCall(path: string, opts: { body?: any; form?: any }): Promise<any> {
   await new Promise((r) => setTimeout(r, 250));
   const b = opts.body ?? {}, m = path.match(/^\/api\/leads\/([^/]+)\/(\w+)$/), job = m ? S.jobs.find((j) => j.id === m[1]) : undefined;
+  const rv = path.match(/^\/api\/reviews\/([^/]+)\/reply$/);
+  if (rv) { const j = S.jobs.find((x) => x.review?.id === rv[1]); if (!j) throw err('Review not found.'); j.review = { ...j.review, moverReply: String(b.reply ?? '') }; return { ok: true, review: j.review }; }
   if (path === '/api/messages') return { ok: true, messages: S.jobs.map(view) };
   if (path === '/api/movers/by-email') return { ok: true, record: { id: 'demo', fields: { ...S.listing, Photo: S.photos.map((url) => ({ url })) } } };
   if (path === '/api/update-listing') {

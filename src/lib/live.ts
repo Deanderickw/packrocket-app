@@ -3,6 +3,7 @@ import { useCallback, useRef, useState } from 'react';
 import { call, getSession } from './api';
 import { paint } from './movers';
 import type { Pricing } from './types';
+import type { Review } from '../ui/form';
 
 export type Status = 'sent' | 'offered' | 'declined' | 'booked' | 'cancelled' | 'completed';
 export type Offer = { pricing: 'hourly' | 'fixed'; total: number; rate: number | null; hours: number | null; window: string; message: string };
@@ -12,13 +13,14 @@ export type Request = {
   moveDate: string; preferredTime: string; pickupAddress: string; dropoffAddress: string; notes: string;
   items: Record<string, number> | null; offer: Offer | null;
   lastMessage: { body: string; senderType: string } | null; unreadCount: number;
+  review?: Review | null; canReview?: boolean;
 };
 // One request as the mover sees it.
 export type Job = {
   id: string; status: Status; customer_name: string; customer_phone: string; move_date: string; preferred_time: string | null;
   pickup_address: string | null; dropoff_address: string | null; home_size: string | null; notes: string | null; items: Record<string, number> | null;
   offer_pricing: 'hourly' | 'fixed' | null; offer_total: number | null; offer_rate: number | null; offer_hours: number | null; offer_window: string | null; offer_message: string | null;
-  created_at: string; lastMessage: { body: string; senderType: string } | null; unreadCount: number;
+  created_at: string; lastMessage: { body: string; senderType: string } | null; unreadCount: number; review?: Review | null;
 };
 export type Thread = { messages: { id: string; sender_type: 'customer' | 'mover'; body: string; created_at: string }[]; lead: { moverName: string; customerName: string; customerPhone: string; moveDate: string } };
 
@@ -44,6 +46,9 @@ export const api = {
   decline: (id: string) => call(`/api/leads/${id}/decline`, { body: { email: me() } }),
   book: (id: string) => call(`/api/leads/${id}/book`, { body: { email: me() } }),
   cancel: (id: string) => call(`/api/leads/${id}/cancel`, { body: { email: me() } }),
+  review: (id: string, rating: number, comment: string): Promise<{ review: Review }> => call(`/api/leads/${id}/review`, { body: { email: me(), rating, comment } }),
+  reply: (reviewId: string, reply: string): Promise<{ review: Review }> => call(`/api/reviews/${reviewId}/reply`, { body: { email: me(), reply } }),
+  moverReviews: (listingId: string): Promise<{ reviews: any[]; averageRating: number; totalReviews: number }> => call(`/api/reviews/${encodeURIComponent(listingId)}`),
 };
 
 export const ACTIVE: Status[] = ['booked', 'offered', 'sent'];

@@ -4,6 +4,8 @@ import { Image } from 'react-native';
 import { call, getSession } from '../../lib/api';
 import { fromApi } from '../../lib/movers';
 import type { Mover } from '../../lib/types';
+import { api } from '../../lib/live';
+import { ReviewCard, StarRow, type Review } from '../../ui/form';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { estimate, measure, money } from '../../lib/load';
@@ -15,6 +17,8 @@ import { C } from '../../ui/theme';
 export default function Profile() {
   const { id } = useLocalSearchParams<{ id: string }>(), s = useStore(), { session } = useAuth(), [self, setSelf] = useState<Mover | null>(null), me = id === 'me', m = me ? self : s.mover(id), { top } = useSafeAreaInsets(), { width } = useWindowDimensions(), [hrs, setHrs] = useState<number | null>(null);
   // /mover/me: a mover previewing their own profile the way customers see it.
+  const [reviews, setReviews] = useState<{ list: Review[]; avg: number; n: number } | null>(null), listingId = me ? self?.id : s.demo ? undefined : id;
+  useEffect(() => { if (listingId) api.moverReviews(listingId).then((j) => setReviews({ avg: j.averageRating, n: j.totalReviews, list: j.reviews.map((x) => ({ id: x.id, rating: x.rating, comment: x.comment, customerName: x.customer_name, createdAt: x.created_at, moveDate: x.move_date, verified: !!x.verified, moverReply: x.mover_reply || '' })) })).catch(() => {}); }, [listingId]);
   useEffect(() => { if (me) call('/api/movers/by-email', { query: { email: getSession()?.email ?? '' } }).then((r) => setSelf(fromApi(r.record))).catch(() => {}); }, [me]);
   if (me && !self) return null;
   if (!m) return <Empty title="We can't find this mover" text="They may have left PackRocket." action="Go back" onPress={back} />;
@@ -28,6 +32,8 @@ export default function Profile() {
     <View style={{ padding: 20, gap: 12 }}>{m.services.length > 0 && <><H>What they do</H><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{m.services.map((x) => <View key={x} style={{ borderWidth: 1, borderColor: '#CBD7D0', borderRadius: 99, paddingVertical: 8, paddingHorizontal: 14 }}><T size={15}>{x}</T></View>)}</View></>}
       {([['truck', m.crew], ['chat', m.replies], ['pin', m.area && `Covers ${m.area}`]] as const).filter((x) => x[1]).map(([i, x]) => <View key={i} style={{ flexDirection: 'row', gap: 12, marginTop: 6 }}><Icon name={i} /><T style={{ flex: 1 }}>{x}</T></View>)}
       <View style={{ flexDirection: 'row', gap: 12, marginTop: 6 }}><Icon name="shield" /><View style={{ flex: 1 }}><T>{m.insurance === 'insured' ? 'Mover is insured' : m.insurance === 'on_request' ? 'Mover will show insurance upon arrival' : 'Ask this mover about insurance'}</T><T size={14} bold color={C.green} onPress={() => router.push('/safety')}>Safety and trust</T></View></View></View>
+    {!!reviews && <View style={{ paddingHorizontal: 20, paddingBottom: 10 }}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 2 }}><H style={{ flex: 1 }}>Reviews</H>{reviews.n > 0 && <><StarRow n={Math.round(reviews.avg)} /><T bold>{reviews.avg.toFixed(1)}</T><T color={C.mut}>({reviews.n})</T></>}</View>
+      {reviews.n ? reviews.list.slice(0, 10).map((r) => <ReviewCard key={r.id} r={r} mover={m.name} />) : <T color={C.mut} style={{ marginTop: 6 }}>No reviews yet. Reviews come from customers who booked this mover on PackRocket.</T>}</View>}
   </ScrollView>
     {!me && <Dock>{!s.demo ? (session?.role === 'customer' ? <Btn title={`Ask ${m.name}`} onPress={() => router.push({ pathname: '/details', params: { mover: m.id } })} /> : <><Btn title={`Ask ${m.name}`} onPress={() => router.push({ pathname: '/auth', params: { role: 'customer', why: 'ask' } })} /><T size={14} color={C.mut} style={{ textAlign: 'center', marginTop: 8 }}>Free account first, so the mover can answer you.</T></>) : own ? <Btn title={s.move.status === 'booked' ? 'See your move plan' : 'View your request'} onPress={() => router.push(s.move.status === 'booked' ? '/moves' : '/offer')} /> : mine ? <Btn title="You already have a request open" disabled onPress={() => {}} /> : <Btn title={`Ask ${m.name}`} onPress={() => router.push({ pathname: '/details', params: { mover: m.id } })} />}</Dock>}</View>;
 }

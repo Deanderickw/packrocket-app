@@ -27,3 +27,19 @@ export const StatusChip = ({ status, mover }: { status: string; mover?: boolean 
 export const ErrorLine = ({ text }: { text: string }) => text ? <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', gap: 8, backgroundColor: '#FBE6E2', borderRadius: 12, padding: 12 }}><Icon name="close" size={18} color="#9A2A16" /><T size={15} color="#7A2112" style={{ flex: 1 }}>{text}</T></View> : null;
 export const niceDate = (iso: string) => { if (!iso) return ''; const [y, m, d] = iso.slice(0, 10).split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); };
 export const shortPlace = (a: string | null) => (a ?? '').split(',')[0];
+
+// Reviews: a row of stars to pick from, and one review as it reads on a profile.
+export type Review = { id: string; rating: number; comment: string; customerName: string; createdAt: string; moveDate?: string | null; verified: boolean; moverReply: string };
+export function StarPicker({ value, onChange }: { value: number; onChange: (n: number) => void }) {
+  return <View accessibilityRole="adjustable" accessibilityLabel={`${value || 'No'} stars`} style={{ flexDirection: 'row', gap: 6 }}>{[1, 2, 3, 4, 5].map((n) => <Pressable key={n} accessibilityRole="button" accessibilityLabel={`${n} star${n > 1 ? 's' : ''}`} hitSlop={4} onPress={() => { tap(); onChange(n); }} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}><Icon name="star" size={38} color={n <= value ? '#F2B632' : '#D5DED8'} /></Pressable>)}</View>;
+}
+export const StarRow = ({ n, size = 16 }: { n: number; size?: number }) => <View accessible accessibilityLabel={`${n} out of 5 stars`} style={{ flexDirection: 'row', gap: 2 }}>{[1, 2, 3, 4, 5].map((i) => <Icon key={i} name="star" size={size} color={i <= n ? '#F2B632' : '#D5DED8'} />)}</View>;
+export function ReviewCard({ r, mover }: { r: Review; mover?: string }) {
+  const when = (r.moveDate || r.createdAt || '').slice(0, 10);
+  return <View style={{ paddingVertical: 14, borderBottomWidth: 1, borderColor: C.line, gap: 6 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><StarRow n={r.rating} /><T bold size={15} style={{ flex: 1 }}>{r.customerName}</T>{r.verified && <View style={{ backgroundColor: C.mint, borderRadius: 99, paddingHorizontal: 8, paddingVertical: 2 }}><T size={12} bold color="#0D5A2F">Booked on PackRocket</T></View>}</View>
+    {!!r.comment && <T>{r.comment}</T>}
+    {!!when && <T size={13} color={C.mut}>{r.moveDate ? 'Moved ' : ''}{niceDate(when)}</T>}
+    {!!r.moverReply && <View style={{ backgroundColor: C.fill, borderRadius: 14, padding: 12, marginTop: 4 }}><T size={14} bold>{mover ? `${mover} replied` : 'Mover replied'}</T><T size={15}>{r.moverReply}</T></View>}
+  </View>;
+}
