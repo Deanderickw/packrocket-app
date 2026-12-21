@@ -57,9 +57,9 @@ export default function Listing() {
       {f.pricing === 'quote' && <T color={C.mut}>Customers ask, and you reply with a price for their list.</T>}
       <Field label="Movers on a typical crew" value={f.crew} onChange={(v) => set('crew', v.replace(/\D/g, ''))} keyboard="number-pad" />
       <H style={{ marginTop: 8 }}>Insurance</H>
-      <T color={C.mut}>Pick what your profile says. PackRocket doesn't check insurance, and customers are told so.</T>
-      <Choice title="We're insured" sub="Your profile says Insured. Be ready to show your certificate." on={f.insurance === 'insured'} onPress={() => set('insurance', 'insured')} />
-      <Choice title="We share proof on request" sub="Your profile says you'll show it when asked or when you arrive." on={f.insurance === 'on_request'} onPress={() => set('insurance', 'on_request')} />
+      <T color={C.mut}>Pick what customers see on your profile.</T>
+      <Choice title="We're insured" sub="Your profile says: Mover is insured." on={f.insurance === 'insured'} onPress={() => set('insurance', 'insured')} />
+      <Choice title="We'll show it when we arrive" sub="Your profile says: Mover will show insurance upon arrival." on={f.insurance === 'on_request'} onPress={() => set('insurance', 'on_request')} />
       <Choice title="Don't show anything" on={!f.insurance || f.insurance === 'none'} onPress={() => set('insurance', 'none')} />
       <H style={{ marginTop: 8 }}>About you</H>
       <Field label="Description" value={f.description} onChange={(v) => set('description', v)} lines={4} placeholder="Who you are and what you're good at" />
