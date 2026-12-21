@@ -1,0 +1,28 @@
+export const ICONS = {
+ "home": "<path d=\"M4 11l8-7 8 7v9h-5v-6H9v6H4z\"/>",
+ "search": "<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"M16 16l5 5\"/>",
+ "map": "<path d=\"M9 4L3 6.5v13L9 17l6 3 6-2.5v-13L15 7zM9 4v13M15 7v13\"/>",
+ "bell": "<path d=\"M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4\"/>",
+ "check": "<path d=\"M5 12.5l5 5L19.5 7\" stroke-width=\"3\"/>",
+ "star": "<path d=\"M12 2.5l2.9 6.2 6.6.8-4.9 4.6 1.3 6.7L12 17.4l-5.9 3.4 1.3-6.7L2.500 9.500l6.600-.8z\" fill=\"currentColor\" stroke=\"none\"/>",
+ "chev": "<path d=\"M9 5l7 7-7 7\"/>",
+ "chevs": "<path d=\"M5 5l7 7-7 7M12 5l7 7-7 7\" stroke-width=\"3\"/>",
+ "back": "<path d=\"M15 4l-8 8 8 8\"/>",
+ "close": "<path d=\"M5 5l14 14M19 5L5 19\"/>",
+ "mark": "<path d=\"M6 3h12v18l-6-5-6 5z\"/>",
+ "cal": "<path d=\"M4 6h16v14H4zM4 10.500h16M8 3v4M16 3v4\"/>",
+ "plus": "<path d=\"M12 5v14M5 12h14\"/>",
+ "minus": "<path d=\"M5 12h14\"/>",
+ "shield": "<path d=\"M12 3l8 3v6c0 5-3.500 7.500-8 9-4.500-1.500-8-4-8-9V6zM8.500 12l2.500 2.500 4.500-5\"/>",
+ "pin": "<path d=\"M12 21c-5-6-7-8.500-7-11.500a7 7 0 0 1 14 0c0 3-2 5.500-7 11.500z\"/><circle cx=\"12\" cy=\"9.500\" r=\"2.500\"/>",
+ "phone": "<path d=\"M5 3h4l2 5-2.500 2a12 12 0 0 0 5.500 5.500l2-2.500 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z\"/>",
+ "chat": "<path d=\"M4 5h16v12h-9l-5 4v-4H4z\"/>",
+ "send": "<path d=\"M12 20V5M5 11l7-7 7 7\" stroke-width=\"2.600\"/>",
+ "lock": "<path d=\"M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3\"/>",
+ "card": "<path d=\"M3 6h18v13H3zM3 10.500h18\"/>",
+ "scan": "<path d=\"M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 9.500h8V15H8z\"/>",
+ "deck": "<path d=\"M5 7h11v14H5zM9 3.500h10.500V17\"/>",
+ "truck": "<path d=\"M2 6h12v11H2zM14 10h4.500l3.500 4v3h-8\"/><circle cx=\"7\" cy=\"18\" r=\"2\" fill=\"#fff\"/><circle cx=\"17.500\" cy=\"18\" r=\"2\" fill=\"#fff\"/>",
+ "user": "<circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4 21c1-5 4-7 8-7s7 2 8 7\"/>"
+} as const;
+export type IconName = keyof typeof ICONS;

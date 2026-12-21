@@ -1,0 +1,24 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { ScrollView, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { estimate, measure, money } from '../../lib/load';
+import { useStore } from '../../lib/store';
+import { back, Btn, Dock, Empty, H, Icon, Photo, Round, Stars, T, Truck } from '../../ui/kit';
+import { C } from '../../ui/theme';
+
+export default function Profile() {
+  const { id } = useLocalSearchParams<{ id: string }>(), s = useStore(), m = s.mover(id), { top } = useSafeAreaInsets(), { width } = useWindowDimensions(), [hrs, setHrs] = useState<number | null>(null);
+  if (!m) return <Empty title="We can't find this mover" text="They may have left PackRocket." action="Go back" onPress={back} />;
+  const e = estimate(m, s.move.items), L = measure(s.move.items), h = hrs ?? e.hours, kept = s.kept.includes(m.id), mine = s.move.status !== 'plan', own = mine && s.move.moverId === m.id;
+  return <View style={{ flex: 1, backgroundColor: '#fff' }}><ScrollView contentContainerStyle={{ paddingBottom: 28 }}>
+    <View style={{ height: 270 + top, backgroundColor: m.tint, justifyContent: 'flex-end' }}><View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 52, backgroundColor: m.color, opacity: 0.32 }} /><View style={{ marginBottom: 24, marginLeft: -2 }}><Truck m={m} w={width + 4} /></View><View style={{ position: 'absolute', top: top + 8, left: 16, right: 16, flexDirection: 'row', justifyContent: 'space-between' }}><Round icon="back" label="Back" bg="#fff" onPress={back} /><Round icon="mark" label={kept ? 'Remove from shortlist' : 'Keep on shortlist'} bg={kept ? C.green : '#fff'} color={kept ? '#fff' : C.ink} onPress={() => s.keep(m.id)} /></View></View>
+    <View style={{ padding: 20 }}><H size={32}>{m.name}</H><View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}><Stars m={m} />{!!m.city && <T color={C.mut}>{m.city}</T>}</View>{!!m.about && <T style={{ marginTop: 12 }}>{m.about}</T>}</View>
+    <View style={{ backgroundColor: C.green, padding: 20 }}><T size={15} color={C.onGreen}>{L.count ? `For your ${L.count} items` : 'Pricing'}</T><H size={42} color="#fff">{m.pricing === 'hourly' && m.rate && L.count ? money(m.rate * h) : e.label}</H>
+      <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 14, paddingTop: 14, borderTopWidth: 1, borderColor: 'rgba(255,255,255,.28)' }}>{m.pricing === 'hourly' ? <><View style={{ flex: 1 }}><T color="#fff">{money(m.rate ?? 0)} an hour</T><T size={14} color={C.onGreen}>{h === e.hours ? 'Estimated time for your load' : h > e.hours ? 'If it runs longer' : 'If it goes quickly'}</T></View><Round icon="minus" label="Fewer hours" bg="rgba(0,0,0,.2)" color="#fff" onPress={() => setHrs(Math.max(2, h - 0.5))} /><T bold color="#fff" style={{ width: 62, textAlign: 'center' }}>{h} hr</T><Round icon="plus" label="More hours" bg="rgba(0,0,0,.2)" color="#fff" onPress={() => setHrs(Math.min(12, h + 0.5))} /></> : <T color="#fff" style={{ flex: 1 }}>{m.pricing === 'start' ? 'They confirm the final price before you pay anything.' : 'They read your list and send one price. It costs nothing to ask.'}</T>}</View></View>
+    {m.photos.length > 0 && <View style={{ paddingTop: 24 }}><H style={{ paddingHorizontal: 20, marginBottom: 10 }}>Recent work</H><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingHorizontal: 20 }}>{m.photos.map((u) => <Photo key={u} uri={u} w={282} h={211} />)}</ScrollView></View>}
+    <View style={{ padding: 20, gap: 12 }}>{m.services.length > 0 && <><H>What they do</H><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{m.services.map((x) => <View key={x} style={{ borderWidth: 1, borderColor: '#CBD7D0', borderRadius: 99, paddingVertical: 8, paddingHorizontal: 14 }}><T size={15}>{x}</T></View>)}</View></>}
+      {([['truck', m.crew], ['chat', m.replies], ['pin', m.area && `Covers ${m.area}`]] as const).filter((x) => x[1]).map(([i, x]) => <View key={i} style={{ flexDirection: 'row', gap: 12, marginTop: 6 }}><Icon name={i} /><T style={{ flex: 1 }}>{x}</T></View>)}</View>
+  </ScrollView>
+    <Dock>{!s.demo ? <><Btn title="Requests open soon" disabled onPress={() => {}} /><T size={14} color={C.mut} style={{ textAlign: 'center', marginTop: 8 }}>You can browse real movers in this test version.</T></> : own ? <Btn title={s.move.status === 'booked' ? 'See your move plan' : 'View your request'} onPress={() => router.push(s.move.status === 'booked' ? '/moves' : '/offer')} /> : mine ? <Btn title="You already have a request open" disabled onPress={() => {}} /> : <Btn title={`Ask ${m.name}`} onPress={() => router.push({ pathname: '/details', params: { mover: m.id } })} />}</Dock></View>;
+}
