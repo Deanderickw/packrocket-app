@@ -1,4 +1,6 @@
 import { AlfaSlabOne_400Regular } from '@expo-google-fonts/alfa-slab-one';
+import { BebasNeue_400Regular } from '@expo-google-fonts/bebas-neue';
+import { Righteous_400Regular } from '@expo-google-fonts/righteous';
 import { Gabarito_600SemiBold, Gabarito_700Bold, Gabarito_800ExtraBold } from '@expo-google-fonts/gabarito';
 import { Yellowtail_400Regular } from '@expo-google-fonts/yellowtail';
 import { useFonts } from 'expo-font';
@@ -12,7 +14,7 @@ import { StoreProvider } from '../lib/store';
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function Root() {
-  const [ok, err] = useFonts({ AlfaSlabOne_400Regular, Gabarito_600SemiBold, Gabarito_700Bold, Gabarito_800ExtraBold, Yellowtail_400Regular });
+  const [ok, err] = useFonts({ AlfaSlabOne_400Regular, Gabarito_600SemiBold, Gabarito_700Bold, Gabarito_800ExtraBold, Yellowtail_400Regular, BebasNeue_400Regular, Righteous_400Regular });
   useEffect(() => { if (ok || err) SplashScreen.hideAsync().catch(() => {}); }, [ok, err]);
   if (!ok && !err) return null;
   return <SafeAreaProvider><AuthProvider><StoreProvider>

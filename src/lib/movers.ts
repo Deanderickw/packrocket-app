@@ -23,11 +23,24 @@ const lum = (hex: string) => { const n = parseInt(hex.slice(1), 16); return (0.2
 const tintOf = (hex: string) => { const n = parseInt(hex.slice(1), 16), mix = (c: number) => Math.round(c + (255 - c) * 0.82); return `rgb(${mix(n >> 16)},${mix((n >> 8) & 255)},${mix(n & 255)})`; };
 export const TRUCK_COLORS = ['#F2B632', '#2C5BE0', '#CF4427', '#B59CF0', '#F58AB0', '#1F7F8C', '#E2823F', '#10261A'];
 
-export function paint(id: string, name: string, own?: string) {
-  const h = hash(id), s = signage(name), mine = own && /^#[0-9a-fA-F]{6}$/.test(own);
+// Lettering styles a mover can pick for their truck. `wide` is how wide one letter runs, for fitting the side panel.
+export type LetterKey = 'bold' | 'slab' | 'script' | 'tall' | 'retro';
+export const LETTERING: { key: LetterKey; label: string; font: string; wide: number; max: number; caps?: boolean }[] = [
+  { key: 'slab', label: 'Slab', font: F.slab, wide: 0.72, max: 33 },
+  { key: 'bold', label: 'Clean', font: F.h8, wide: 0.56, max: 33 },
+  { key: 'script', label: 'Script', font: F.script, wide: 0.54, max: 40 },
+  { key: 'tall', label: 'Tall', font: F.tall, wide: 0.42, max: 31, caps: true },
+  { key: 'retro', label: 'Retro', font: F.retro, wide: 0.62, max: 32 },
+];
+export type Lettering = { font?: string; line1?: string; line2?: string };
+
+export function paint(id: string, name: string, own?: string, letters: Lettering = {}) {
+  const h = hash(id), mine = own && /^#[0-9a-fA-F]{6}$/.test(own);
   const [color, onColor, tint] = mine ? [own!, lum(own!) > 0.6 ? '#10261A' : '#FFFFFF', tintOf(own!)] : PAINT[h % PAINT.length];
-  const font = [F.h8, F.slab, F.script][(h >> 4) % 3], wide = font === F.slab ? 0.72 : font === F.script ? 0.46 : 0.56;
-  return { line1: s.line1, line2: s.line2, color, onColor, tint, font, fontSize: Math.min(font === F.script ? 42 : 33, Math.floor(182 / (s.longest * wide))) };
+  const style = LETTERING.find((x) => x.key === letters.font) ?? LETTERING[[1, 0, 2][(h >> 4) % 3]];
+  const s = letters.line1?.trim() ? { line1: letters.line1.trim(), line2: letters.line2?.trim() ?? '' } : signage(name);
+  const up = (t: string) => (style.caps ? t.toUpperCase() : t), line1 = up(s.line1), line2 = up(s.line2), longest = Math.max(line1.length, line2.length, 1);
+  return { line1, line2, color, onColor, tint, font: style.font, letterKey: style.key, fontSize: Math.min(style.max, Math.floor(182 / (longest * style.wide))) };
 }
 
 type Rec = { id: string; fields: Record<string, any> };
@@ -37,7 +50,7 @@ export function fromApi(r: Rec): Mover {
   const f = r.fields, name = f.Name || 'Mover', price = Number(f['Starting price']) || 0, rate = Number(f['Hourly Rate']) || 0;
   const type = f['Pricing Type'] === 'hourly' && rate ? 'hourly' : f['Pricing Type'] === 'start' && price ? 'start' : price && f['Pricing Type'] !== 'quote' ? 'start' : 'quote';
   return {
-    id: String(r.id), name, ...paint(String(r.id), name, f['Truck Color']),
+    id: String(r.id), name, ...paint(String(r.id), name, f['Truck Color'], { font: f['Truck Font'], line1: f['Truck Line 1'], line2: f['Truck Line 2'] }),
     pricing: type, from: price || undefined, rate: rate || undefined, insurance: f.Insurance || '',
     rating: f.Rating ? Number(f.Rating) : null, reviews: null, miles: f._distanceMiles ?? null,
     city: [f.City, f.State].filter(Boolean).join(', '), lat: Number(f.Lat) || null, lng: Number(f.Lng) || null,

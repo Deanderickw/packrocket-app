@@ -6,12 +6,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { call, getSession } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { DEMO_TOKEN } from '../../lib/demoMover';
-import { fromApi, paint, TRUCK_COLORS } from '../../lib/movers';
+import { fromApi, LETTERING, paint, signage, TRUCK_COLORS, type LetterKey } from '../../lib/movers';
 import { Btn, H, Icon, Segments, T, Truck, tap } from '../../ui/kit';
 import { Choice, ErrorLine, Field } from '../../ui/form';
 import { C } from '../../ui/theme';
 
-type Form = { pricing: 'hourly' | 'start' | 'quote'; rate: string; start: string; crew: string; insurance: '' | 'insured' | 'on_request' | 'none'; color: string; description: string; services: string };
+type Form = { pricing: 'hourly' | 'start' | 'quote'; rate: string; start: string; crew: string; insurance: '' | 'insured' | 'on_request' | 'none'; color: string; letters: LetterKey; line1: string; line2: string; description: string; services: string };
 const PRICING = { Hourly: 'hourly', 'Starting price': 'start', 'Free quote': 'quote' } as const;
 export default function Listing() {
   const { top } = useSafeAreaInsets(), a = useAuth(), email = getSession()?.email ?? '';
@@ -21,14 +21,14 @@ export default function Listing() {
     call('/api/movers/by-email', { query: { email } }).then((r) => {
       const x = r.record.fields, m = fromApi(r.record);
       setId(r.record.id); setName(m.name); setPhotos((x.Photo ?? []).map((p: { url: string }) => p.url));
-      setF({ pricing: m.pricing, rate: m.rate ? String(m.rate) : '', start: m.from ? String(m.from) : '', crew: x['Crew Size'] ? String(x['Crew Size']) : '', insurance: m.insurance, color: x['Truck Color'] || m.color, description: m.about, services: m.services.join(', ') });
+      setF({ pricing: m.pricing, rate: m.rate ? String(m.rate) : '', start: m.from ? String(m.from) : '', crew: x['Crew Size'] ? String(x['Crew Size']) : '', insurance: m.insurance, color: x['Truck Color'] || m.color, letters: (x['Truck Font'] || paint(r.record.id, m.name).letterKey) as LetterKey, line1: x['Truck Line 1'] || signage(m.name).line1, line2: x['Truck Line 1'] ? x['Truck Line 2'] || '' : signage(m.name).line2, description: m.about, services: m.services.join(', ') });
     }).catch((e) => setErr(e.message));
   }, [email]);
   const set = <K extends keyof Form>(k: K, v: Form[K]) => { setF((p) => p && { ...p, [k]: v }); setSaved(false); };
   const save = async () => {
     if (!f) return; setBusy('save'); setErr('');
     try {
-      await call('/api/update-listing', { body: { email, pricing_type: f.pricing, hourly_rate: f.rate || null, starting_price: f.start || null, crew_size: f.crew || null, insurance_status: f.insurance || null, truck_color: f.color, description: f.description, services: f.services.split(',').map((s) => s.trim()).filter(Boolean) } });
+      await call('/api/update-listing', { body: { email, pricing_type: f.pricing, hourly_rate: f.rate || null, starting_price: f.start || null, crew_size: f.crew || null, insurance_status: f.insurance || null, truck_color: f.color, truck_font: f.letters, truck_line1: f.line1.trim(), truck_line2: f.line2.trim(), description: f.description, services: f.services.split(',').map((s) => s.trim()).filter(Boolean) } });
       setSaved(true);
     } catch (e: any) { setErr(e.message); }
     setBusy('');
@@ -46,10 +46,14 @@ export default function Listing() {
   const removePhoto = (url: string) => Alert.alert('Remove this photo?', undefined, [{ text: 'Keep', style: 'cancel' }, { text: 'Remove', style: 'destructive', onPress: async () => { try { const r = await call('/api/delete-gallery-photo', { body: { email, url } }); setPhotos(r.gallery ?? photos.filter((p) => p !== url)); } catch (e: any) { setErr(e.message); } } }]);
   const del = () => Alert.alert('Delete your mover account?', 'Your profile comes off PackRocket and you are signed out. This cannot be undone.', [{ text: 'Keep my account', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: async () => { try { await a.deleteAccount(); router.replace('/welcome'); } catch (e: any) { setErr(e.message); } } }]);
   if (!f) return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: '#fff' }}>{err ? <ErrorLine text={err} /> : <ActivityIndicator color={C.green} />}</View>;
-  const truck = paint(id || email, name, f.color);
+  const truck = paint(id || email, name, f.color, { font: f.letters, line1: f.line1, line2: f.line2 });
   return <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: '#fff' }}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 40 }}>
     <View style={{ backgroundColor: truck.tint, paddingTop: top + 12 }}><H size={30} style={{ paddingHorizontal: 20 }}>Your truck</H><T color={C.mut} style={{ paddingHorizontal: 20 }}>Customers see it on every card and on your profile.</T><Truck m={truck} w={390} />
-      <View style={{ flexDirection: 'row', gap: 10, padding: 16, paddingTop: 4, flexWrap: 'wrap' }}>{TRUCK_COLORS.map((c) => <Pressable key={c} accessibilityRole="radio" accessibilityLabel={`Paint ${c}`} accessibilityState={{ checked: c === f.color }} onPress={() => { tap(); set('color', c); }} style={{ width: 44, height: 44, borderRadius: 44, backgroundColor: c, borderWidth: c === f.color ? 4 : 0, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>{c === f.color && <Icon name="check" size={18} color={c === '#10261A' ? '#fff' : '#10261A'} />}</Pressable>)}</View></View>
+      <View style={{ flexDirection: 'row', gap: 10, padding: 16, paddingTop: 4, flexWrap: 'wrap' }}>{TRUCK_COLORS.map((c) => <Pressable key={c} accessibilityRole="radio" accessibilityLabel={`Paint ${c}`} accessibilityState={{ checked: c === f.color }} onPress={() => { tap(); set('color', c); }} style={{ width: 44, height: 44, borderRadius: 44, backgroundColor: c, borderWidth: c === f.color ? 4 : 0, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>{c === f.color && <Icon name="check" size={18} color={c === '#10261A' ? '#fff' : '#10261A'} />}</Pressable>)}</View>
+      <View style={{ paddingHorizontal: 16, paddingBottom: 18, gap: 12 }}><T bold>Lettering</T>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>{LETTERING.map((l) => <Pressable key={l.key} accessibilityRole="radio" accessibilityLabel={`${l.label} lettering`} accessibilityState={{ checked: l.key === f.letters }} onPress={() => { tap(); set('letters', l.key); }} style={{ height: 52, minWidth: 82, paddingHorizontal: 14, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: l.key === f.letters ? C.ink : '#fff' }}><T style={{ fontFamily: l.font, fontSize: l.key === 'script' ? 24 : 19, color: l.key === f.letters ? '#fff' : C.ink }}>{l.caps ? l.label.toUpperCase() : l.label}</T></Pressable>)}</ScrollView>
+        <View style={{ flexDirection: 'row', gap: 10 }}><View style={{ flex: 1 }}><Field label="Top line" value={f.line1} onChange={(v) => set('line1', v.slice(0, 14))} placeholder="Otter" /></View><View style={{ flex: 1 }}><Field label="Bottom line" value={f.line2} onChange={(v) => set('line2', v.slice(0, 14))} placeholder="& Sons" /></View></View>
+        <T size={14} color={C.mut}>Up to 14 letters a line. Pick the style closest to your logo.</T></View></View>
     <View style={{ padding: 20, gap: 14 }}>
       <H>How you price</H>
       <Segments options={Object.keys(PRICING) as (keyof typeof PRICING)[]} value={(Object.keys(PRICING) as (keyof typeof PRICING)[]).find((k) => PRICING[k] === f.pricing)!} onChange={(k) => set('pricing', PRICING[k])} />
@@ -68,6 +72,7 @@ export default function Listing() {
       <ErrorLine text={err} />
       <Btn title={busy === 'save' ? 'Saving' : saved ? 'Saved' : 'Save profile'} disabled={!!busy} onPress={save} />
       <H style={{ marginTop: 14 }}>Photos of your work</H>
+      <View style={{ backgroundColor: photos.length >= 3 ? C.fill : '#FCF0D2', borderRadius: 16, padding: 14, gap: 4 }}><T bold>{photos.length >= 3 ? 'Your card shows a "real photos" tag' : `Add ${3 - photos.length} more ${3 - photos.length === 1 ? 'photo' : 'photos'} for a "real photos" tag`}</T><T size={14} color={C.mut}>Customers tap your card to see them. Your truck, your crew and furniture wrapped up all help people pick you.</T></View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>{photos.map((u) => <Pressable key={u} accessibilityRole="button" accessibilityLabel="Remove photo" onLongPress={() => removePhoto(u)} onPress={() => removePhoto(u)}><Image source={{ uri: u }} style={{ width: 106, height: 80, borderRadius: 12, backgroundColor: C.fill }} /></Pressable>)}
         {photos.length < 5 && <Pressable accessibilityRole="button" onPress={addPhoto} disabled={!!busy} style={{ width: 106, height: 80, borderRadius: 12, borderWidth: 2, borderStyle: 'dashed', borderColor: '#A9BBB0', alignItems: 'center', justifyContent: 'center' }}>{busy === 'photo' ? <ActivityIndicator color={C.green} /> : <><Icon name="plus" /><T size={13} bold>Add photo</T></>}</Pressable>}</View>
       <T size={14} color={C.mut}>Up to 5. Tap a photo to remove it.</T>

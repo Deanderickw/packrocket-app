@@ -8,7 +8,7 @@ export type Status = 'sent' | 'offered' | 'declined' | 'booked' | 'cancelled' | 
 export type Offer = { pricing: 'hourly' | 'fixed'; total: number; rate: number | null; hours: number | null; window: string; message: string };
 // One request as the customer sees it.
 export type Request = {
-  id: string; status: Status; moverName: string; listingId: string | null; truckColor: string; moverPhone: string;
+  id: string; status: Status; moverName: string; listingId: string | null; truckColor: string; truckFont?: string; truckLine1?: string; truckLine2?: string; moverPhone: string;
   moveDate: string; preferredTime: string; pickupAddress: string; dropoffAddress: string; notes: string;
   items: Record<string, number> | null; offer: Offer | null;
   lastMessage: { body: string; senderType: string } | null; unreadCount: number;
@@ -47,6 +47,6 @@ export const api = {
 };
 
 export const ACTIVE: Status[] = ['booked', 'offered', 'sent'];
-export const truckFor = (r: { listingId: string | null; moverName: string; truckColor: string; id: string }) => paint(r.listingId ?? r.id, r.moverName, r.truckColor);
+export const truckFor = (r: Pick<Request, 'listingId' | 'moverName' | 'truckColor' | 'truckFont' | 'truckLine1' | 'truckLine2' | 'id'>) => paint(r.listingId ?? r.id, r.moverName, r.truckColor, { font: r.truckFont, line1: r.truckLine1, line2: r.truckLine2 });
 export const offerLine = (o: Offer) => o.pricing === 'hourly' && o.rate && o.hours ? `$${Math.round(o.rate)} an hour, about ${o.hours} hours` : 'Fixed price';
 export type { Pricing };
