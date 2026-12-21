@@ -1,0 +1,66 @@
+// "Look around as a mover": answers the mover screens' server calls on the phone,
+// with sample customers. Nothing leaves the device.
+import { upcomingDays } from './load';
+
+export const DEMO_TOKEN = 'demo-mover';
+export const DEMO_EMAIL = 'sample.mover@packrocket.co';
+
+type Msg = { id: string; sender_type: 'customer' | 'mover'; body: string; created_at: string };
+type Job = Record<string, any> & { id: string; status: string; messages: Msg[] };
+const now = () => new Date().toISOString();
+let n = 0; const id = () => `d${++n}`;
+
+function fresh() {
+  const d = upcomingDays(40);
+  const jobs: Job[] = [
+    { id: 'demo-1', status: 'sent', customer_name: 'Maya Lee', customer_phone: '(215) 555-0142', move_date: d[9], preferred_time: '8 to 10 AM', pickup_address: '412 Girard Ave, Philadelphia (Third floor, no elevator)', dropoff_address: '88 Bainbridge St, Philadelphia (Ground floor)', home_size: '1 bedroom', notes: 'The stairs turn halfway up. The couch came in through the window last time.', items: { sofa: 1, bed: 1, dresser: 1, tv: 1, lamp: 2, box: 18, plant: 2 }, messages: [] },
+    { id: 'demo-2', status: 'sent', customer_name: 'Jordan Brooks', customer_phone: '(267) 555-0175', move_date: d[16], preferred_time: '1 to 3 PM', pickup_address: '1500 Spring Garden St, Philadelphia', dropoff_address: '22 Lancaster Ave, Ardmore', home_size: 'Studio', notes: '', items: { bed: 1, desk: 1, chair: 2, box: 10, bike: 1 }, messages: [] },
+    { id: 'demo-3', status: 'offered', customer_name: 'Priya Shah', customer_phone: '(215) 555-0110', move_date: d[21], preferred_time: '10 to noon', pickup_address: '300 Arch St, Philadelphia', dropoff_address: '17 Elm Rd, Cherry Hill', home_size: '2 bedrooms', notes: 'Piano in the living room.', items: { sofa: 1, bed: 2, dresser: 2, piano: 1, box: 30 }, offer_pricing: 'fixed', offer_total: 1150, offer_window: '10 to noon', offer_message: 'Includes the piano with a dolly and boards.', messages: [] },
+    { id: 'demo-4', status: 'booked', customer_name: 'Sam Ortiz', customer_phone: '(484) 555-0193', move_date: d[4], preferred_time: '8 to 10 AM', pickup_address: '901 Christian St, Philadelphia', dropoff_address: '45 Pine St, Philadelphia', home_size: '1 bedroom', notes: '', items: { sofa: 1, bed: 1, table: 1, chair: 4, box: 14 }, offer_pricing: 'hourly', offer_rate: 128, offer_hours: 3.5, offer_total: 448, offer_window: '8 to 10 AM', offer_message: 'Two of us, blankets and straps included.',
+      messages: [{ id: id(), sender_type: 'customer', body: 'I booked you. See you then!', created_at: now() }, { id: id(), sender_type: 'mover', body: 'Thanks Sam. We will text when we leave the lot.', created_at: now() }, { id: id(), sender_type: 'customer', body: 'Park in the alley behind the building, the front is a bus stop.', created_at: now() }] },
+  ];
+  return {
+    jobs, photos: [] as string[],
+    listing: { Name: 'Otter & Sons (sample)', City: 'Philadelphia', State: 'PA', 'Pricing Type': 'hourly', 'Hourly Rate': 128, 'Starting price': 0, 'Crew Size': 2, Insurance: 'insured', 'Truck Color': '#F2B632', Description: 'Two movers, one truck, and a lot of blankets.', Services: ['Apartments', 'Tight stairs', 'Packing'] } as Record<string, any>,
+  };
+}
+let S = fresh();
+export const resetDemoMover = () => { S = fresh(); };
+
+const view = (j: Job) => {
+  const { messages, ...rest } = j, last = messages[messages.length - 1];
+  return { ...rest, created_at: now(), lastMessage: last ? { body: last.body, senderType: last.sender_type } : null, unreadCount: 0 };
+};
+const err = (message: string) => Object.assign(new Error(message), { status: 400 });
+const photoUri = (form: any): string | null => {
+  try { const p = form?._parts?.find((x: any[]) => x[0] === 'file')?.[1]; if (p?.uri) return p.uri; const f = form?.get?.('file'); return f?.uri ?? null; } catch { return null; }
+};
+
+export async function demoCall(path: string, opts: { body?: any; form?: any }): Promise<any> {
+  await new Promise((r) => setTimeout(r, 250));
+  const b = opts.body ?? {}, m = path.match(/^\/api\/leads\/([^/]+)\/(\w+)$/), job = m ? S.jobs.find((j) => j.id === m[1]) : undefined;
+  if (path === '/api/messages') return { ok: true, messages: S.jobs.map(view) };
+  if (path === '/api/movers/by-email') return { ok: true, record: { id: 'demo', fields: { ...S.listing, Photo: S.photos.map((url) => ({ url })) } } };
+  if (path === '/api/update-listing') {
+    Object.assign(S.listing, { 'Pricing Type': b.pricing_type, 'Hourly Rate': Number(b.hourly_rate) || 0, 'Starting price': Number(b.starting_price) || 0, 'Crew Size': b.crew_size, Insurance: b.insurance_status ?? '', 'Truck Color': b.truck_color, Description: b.description, Services: b.services });
+    return { ok: true };
+  }
+  if (path === '/api/upload-gallery-photo') { const u = photoUri(opts.form); if (u && S.photos.length < 5) S.photos.push(u); return { ok: true, gallery: S.photos }; }
+  if (path === '/api/delete-gallery-photo') { S.photos = S.photos.filter((u) => u !== b.url); return { ok: true, gallery: S.photos }; }
+  if (path === '/api/mover/delete-account') { resetDemoMover(); return { ok: true }; }
+  if (!job) throw err('That request is gone.');
+  if (m![2] === 'messages') {
+    if (opts.body) { job.messages.push({ id: id(), sender_type: 'mover', body: String(b.body), created_at: now() }); return { ok: true }; }
+    return { ok: true, messages: job.messages, lead: { moverName: S.listing.Name, customerName: job.customer_name, customerPhone: job.customer_phone, moveDate: job.move_date } };
+  }
+  if (m![2] === 'offer') {
+    if (!['sent', 'offered'].includes(job.status)) throw err('This request is closed.');
+    const total = b.pricing === 'hourly' ? Math.round(b.rate * b.hours) : Number(b.total);
+    Object.assign(job, { status: 'offered', offer_pricing: b.pricing, offer_rate: b.rate ?? null, offer_hours: b.hours ?? null, offer_total: total, offer_window: b.window, offer_message: b.message });
+    // In the sample, the customer says yes a few seconds later, so you can see a booking land.
+    setTimeout(() => { if (job.status !== 'offered') return; job.status = 'booked'; job.messages.push({ id: id(), sender_type: 'customer', body: `I booked you for ${job.preferred_time ?? 'that morning'}. Thanks!`, created_at: now() }); }, 8000);
+    return { ok: true };
+  }
+  if (m![2] === 'decline') { job.status = 'declined'; return { ok: true }; }
+  throw err('Not available in the sample.');
+}

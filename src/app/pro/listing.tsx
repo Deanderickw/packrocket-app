@@ -5,6 +5,7 @@ import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, Pressa
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { call, getSession } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
+import { DEMO_TOKEN } from '../../lib/demoMover';
 import { fromApi, paint, TRUCK_COLORS } from '../../lib/movers';
 import { Btn, H, Icon, Segments, T, Truck, tap } from '../../ui/kit';
 import { Choice, ErrorLine, Field } from '../../ui/form';
@@ -70,7 +71,7 @@ export default function Listing() {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>{photos.map((u) => <Pressable key={u} accessibilityRole="button" accessibilityLabel="Remove photo" onLongPress={() => removePhoto(u)} onPress={() => removePhoto(u)}><Image source={{ uri: u }} style={{ width: 106, height: 80, borderRadius: 12, backgroundColor: C.fill }} /></Pressable>)}
         {photos.length < 5 && <Pressable accessibilityRole="button" onPress={addPhoto} disabled={!!busy} style={{ width: 106, height: 80, borderRadius: 12, borderWidth: 2, borderStyle: 'dashed', borderColor: '#A9BBB0', alignItems: 'center', justifyContent: 'center' }}>{busy === 'photo' ? <ActivityIndicator color={C.green} /> : <><Icon name="plus" /><T size={13} bold>Add photo</T></>}</Pressable>}</View>
       <T size={14} color={C.mut}>Up to 5. Tap a photo to remove it.</T>
-      <View style={{ gap: 10, marginTop: 20 }}><Btn kind="soft" title="Safety and trust" onPress={() => router.push('/safety')} /><Btn kind="soft" title="Sign out" onPress={() => { a.signOut(); router.replace('/welcome'); }} /></View>
+      <View style={{ gap: 10, marginTop: 20 }}><Btn kind="soft" title="Safety and trust" onPress={() => router.push('/safety')} /><Btn kind="soft" title={a.session?.accessToken === DEMO_TOKEN ? 'Leave the sample' : 'Sign out'} onPress={() => { a.signOut(); router.replace('/welcome'); }} /></View>
       <Pressable accessibilityRole="button" onPress={del} style={{ height: 44, justifyContent: 'center' }}><T bold color={C.red} style={{ textAlign: 'center' }}>Delete my account</T></Pressable>
     </View></ScrollView></KeyboardAvoidingView>;
 }

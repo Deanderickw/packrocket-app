@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ApiError, call, getSession, loadSession, onSession, setSession, type Role, type Session } from './api';
+import { DEMO_EMAIL, DEMO_TOKEN, resetDemoMover } from './demoMover';
 import { linkAccount, providerSignIn, type Provider, type Tokens } from './social';
 
 type SignUp = { name: string; email: string; password: string; business?: string; phone?: string; zip?: string };
@@ -11,6 +12,8 @@ type Auth = {
   /** Apple or Google. Resolves to the tokens and whether a new mover still has to add business details. */
   social: (role: Role, p: Provider) => Promise<{ tokens: Tokens; needsDetails: boolean }>;
   finishMover: (t: Tokens, d: { business: string; phone: string; zip: string }) => Promise<void>;
+  /** Mover side with sample customers, no account. */
+  tryMover: () => Promise<void>;
   signOut: () => Promise<void>; deleteAccount: () => Promise<void>; resetPassword: (email: string) => Promise<void>;
 };
 const Ctx = createContext<Auth | null>(null);
@@ -71,6 +74,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         await signIn(role, f.email, f.password);
       },
+      tryMover: async () => { resetDemoMover(); await setSession({ role: 'mover', email: DEMO_EMAIL, name: 'Otter & Sons (sample)', accessToken: DEMO_TOKEN, refreshToken: '' }); AsyncStorage.setItem(WELCOMED, '1').catch(() => {}); setW(true); },
       signOut: () => setSession(null),
       deleteAccount: async () => {
         const s = getSession(); if (!s) return;

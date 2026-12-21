@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
+import { DEMO_TOKEN, demoCall } from './demoMover';
 
 export const API = process.env.EXPO_PUBLIC_API_URL ?? 'https://packrocket-api.onrender.com';
 export type Role = 'customer' | 'mover';
@@ -38,6 +39,9 @@ async function refresh() {
 
 type Opts = { method?: string; body?: object; form?: FormData; query?: Record<string, string> };
 export async function call<T = any>(path: string, opts: Opts = {}, retried = false): Promise<T> {
+  if (current?.accessToken === DEMO_TOKEN) {
+    try { return await demoCall(path, opts); } catch (e: any) { throw new ApiError(e.message, e.status ?? 400); }
+  }
   const qs = Object.entries(opts.query ?? {}).map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('&');
   const headers: Record<string, string> = {};
   if (current?.accessToken) headers.authorization = 'Bearer ' + current.accessToken;
