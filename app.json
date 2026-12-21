@@ -28,6 +28,15 @@
           "image": "./assets/splash.png",
           "imageWidth": 260
         }
+      ],
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "PackRocket uses your photos so movers can show their trucks and past work on their profile.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
       ]
     ]
   }

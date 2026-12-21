@@ -6,7 +6,7 @@ import { SAMPLE } from './sample';
 import type { Mover, Move } from './types';
 
 const KEY = 'packrocket.v1';
-const fresh = (): Move => ({ from: '', fromNote: '', to: '', toNote: '', date: upcomingDays()[18], window: '8 to 10 AM', note: '', items: {}, status: 'plan', moverId: null, offer: null, messages: [], done: [] });
+const fresh = (): Move => ({ name: '', phone: '', from: '', fromNote: '', to: '', toNote: '', date: upcomingDays()[18], window: '8 to 10 AM', note: '', items: {}, status: 'plan', moverId: null, offer: null, messages: [], done: [] });
 const demoMove = (): Move => ({ ...fresh(), from: '1422 E Susquehanna Ave', fromNote: 'Fishtown, third floor', to: '1910 S Chadwick St', toNote: 'Point Breeze, ground floor', items: { bed: 1, dresser: 1, desk: 1, bike: 1, box: 21 } });
 
 type Saved = { demo: boolean; place: string; move: Move; kept: string[] };
@@ -45,7 +45,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const msg = (text: string, mine = false) => ({ id: `${Date.now()}-${Math.random()}`, mine, text });
     return {
       ...s, ready, movers, loading, failed,
-      setDemo: (demo) => set((p) => ({ ...p, demo, kept: [], move: demo ? demoMove() : fresh() })),
+      setDemo: (demo) => set((p) => p.demo === demo ? p : ({ ...p, demo, kept: [], move: demo ? demoMove() : { ...fresh(), items: p.move.status === 'plan' ? p.move.items : {} } })),
       search: (place) => set((p) => ({ ...p, place })), retry: () => load(s.place),
       edit: (m) => move(() => m),
       setItem: (id, q) => move((m) => ({ items: { ...m.items, [id]: Math.max(0, q) } })),

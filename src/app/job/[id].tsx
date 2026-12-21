@@ -1,0 +1,54 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, View } from 'react-native';
+import { ITEMS, measure, money } from '../../lib/load';
+import { api, useLive } from '../../lib/live';
+import { fromApi } from '../../lib/movers';
+import { call, getSession } from '../../lib/api';
+import type { ArtName } from '../../ui/art';
+import { Art, back, Btn, Dock, Empty, H, Round, Segments, T, Top } from '../../ui/kit';
+import { ErrorLine, Field, niceDate, StatusChip } from '../../ui/form';
+import { C } from '../../ui/theme';
+
+const WINDOWS = ['8 to 10 AM', '10 to noon', '1 to 3 PM'];
+export default function JobScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>(), { data, reload } = useLive(api.jobs), j = data?.find((x) => x.id === id);
+  const [kind, setKind] = useState<'Hourly' | 'Fixed price'>('Hourly'), [rate, setRate] = useState(''), [hours, setHours] = useState(3), [total, setTotal] = useState(''), [win, setWin] = useState(''), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false), [err, setErr] = useState('');
+  // Start the offer from the mover's usual pricing and the size of this load.
+  useEffect(() => {
+    if (!j) return;
+    if (j.offer_pricing) { setKind(j.offer_pricing === 'hourly' ? 'Hourly' : 'Fixed price'); setRate(String(j.offer_rate ?? '')); setHours(j.offer_hours ?? 3); setTotal(String(j.offer_total ?? '')); setWin(j.offer_window ?? ''); setMsg(j.offer_message ?? ''); return; }
+    setWin(j.preferred_time ?? WINDOWS[0]); if (j.items) setHours(measure(j.items).hours);
+    call('/api/movers/by-email', { query: { email: getSession()?.email ?? '' } }).then((r) => { const m = fromApi(r.record); if (m.pricing === 'hourly' && m.rate) setRate(String(m.rate)); else { setKind('Fixed price'); if (m.from) setTotal(String(m.from)); } }).catch(() => {});
+  }, [j?.id, j?.offer_pricing]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!data) return <View style={{ flex: 1, justifyContent: 'center', backgroundColor: '#fff' }}><ActivityIndicator color={C.green} /></View>;
+  if (!j) return <Empty title="Request not found" text="It may have been removed." action="Go back" onPress={back} />;
+  const n = j.items ? measure(j.items).count : 0, open = j.status === 'sent' || j.status === 'offered';
+  const r = Number(rate), t = kind === 'Hourly' ? r * hours : Number(total), ok = kind === 'Hourly' ? r > 0 && hours > 0 : t > 0;
+  const act = async (f: () => Promise<unknown>) => { setBusy(true); setErr(''); try { await f(); await reload(); } catch (e: any) { setErr(e.message); } setBusy(false); };
+  const send = () => act(() => api.offer(j.id, kind === 'Hourly' ? { pricing: 'hourly', rate: r, hours, window: win, message: msg } : { pricing: 'fixed', total: t, window: win, message: msg }));
+  const decline = () => Platform.OS === 'web' ? act(() => api.decline(j.id)) : Alert.alert('Decline this request?', 'The customer is told you are not available.', [{ text: 'Keep it', style: 'cancel' }, { text: 'Decline', style: 'destructive', onPress: () => act(() => api.decline(j.id)) }]);
+  const Row = ({ k, v }: { k: string; v?: string | null }) => v ? <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 16, paddingVertical: 11, borderBottomWidth: 1, borderColor: C.line }}><T color={C.mut}>{k}</T><T bold style={{ flex: 1, textAlign: 'right' }}>{v}</T></View> : null;
+  return <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: '#fff' }}><Top /><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingTop: 10, paddingBottom: 30 }}>
+    <StatusChip status={j.status} mover /><H size={32} style={{ marginTop: 8 }}>{j.status === 'booked' ? j.customer_name : j.customer_name.split(' ')[0]}, {niceDate(j.move_date)}</H>
+    <View style={{ marginTop: 12 }}><Row k="From" v={j.pickup_address} /><Row k="To" v={j.dropoff_address} /><Row k="Wants arrival" v={j.preferred_time} /><Row k="Size" v={n ? `${n} items, ${measure(j.items!).pct}% of a 16 ft truck` : j.home_size} /></View>
+    {!!j.notes && <View style={{ backgroundColor: C.fill, borderRadius: 16, padding: 14, marginTop: 14 }}><T>{j.notes}</T></View>}
+    {n > 0 && <><H size={20} style={{ marginTop: 20 }}>What's moving</H><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>{ITEMS.filter((i) => (j.items![i.id] ?? 0) > 0).map((i) => <View key={i.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: C.fill, borderRadius: 12, paddingRight: 12 }}><Art name={i.art as ArtName} w={40} h={36} /><T size={15} bold>{j.items![i.id]} {i.name.split(',')[0]}</T></View>)}</View></>}
+    {j.status === 'booked' && <View style={{ marginTop: 22, gap: 10 }}><H size={20}>Booked</H><T>{j.customer_name} booked you at {money(j.offer_total ?? 0)}{j.offer_window ? `, arriving ${j.offer_window}` : ''}.</T>
+      <View style={{ flexDirection: 'row', gap: 10 }}><Btn title="Message" style={{ flex: 1 }} onPress={() => router.push({ pathname: '/thread', params: { lead: j.id } })} /><Btn kind="soft" title="Call" style={{ flex: 1 }} onPress={() => Linking.openURL(`tel:${j.customer_phone}`)} /></View><T size={14} color={C.mut}>{j.customer_phone}</T></View>}
+    {(j.status === 'declined' || j.status === 'cancelled') && <T color={C.mut} style={{ marginTop: 20 }}>{j.status === 'declined' ? 'You declined this request.' : 'The customer canceled this request.'}</T>}
+    {open && <View style={{ marginTop: 26, gap: 14 }}>
+      <H size={22}>{j.status === 'offered' ? 'Your offer' : 'Send your price'}</H>
+      {j.status === 'offered' && <T color={C.mut}>The customer has your offer. You can change it until they book.</T>}
+      <Segments options={['Hourly', 'Fixed price'] as const} value={kind} onChange={setKind} />
+      {kind === 'Hourly' ? <><Field label="Hourly rate" value={rate} onChange={(v) => setRate(v.replace(/[^\d.]/g, ''))} keyboard="decimal-pad" placeholder="128" />
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}><View style={{ flex: 1 }}><T bold>Estimated hours</T><T size={14} color={C.mut}>{n ? 'Starts from the size of their list' : 'Your best guess'}</T></View><Round icon="minus" label="Fewer hours" onPress={() => setHours(Math.max(1, hours - 0.5))} /><T bold style={{ width: 56, textAlign: 'center' }}>{hours} hr</T><Round icon="plus" label="More hours" onPress={() => setHours(Math.min(16, hours + 0.5))} /></View></>
+        : <Field label="Total price" value={total} onChange={(v) => setTotal(v.replace(/[^\d.]/g, ''))} keyboard="decimal-pad" placeholder="620" />}
+      <T bold>Arrival window</T><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{[...new Set([...(j.preferred_time ? [j.preferred_time] : []), ...WINDOWS])].map((w) => <Pressable key={w} accessibilityRole="button" accessibilityState={{ selected: w === win }} onPress={() => setWin(w)} style={{ height: 44, paddingHorizontal: 14, borderRadius: 12, justifyContent: 'center', backgroundColor: w === win ? C.ink : C.fill }}><T size={15} bold color={w === win ? '#fff' : C.ink}>{w}</T></Pressable>)}</View>
+      <Field label="Note to the customer" value={msg} onChange={setMsg} lines={3} placeholder="Stairs are included. We bring blankets and straps." />
+      <ErrorLine text={err} />
+    </View>}
+  </ScrollView>
+    {open && <Dock><View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}><Btn kind="soft" title="Decline" style={{ flex: 1 }} disabled={busy} onPress={decline} /><Btn title={ok ? `${j.status === 'offered' ? 'Update' : 'Send'} ${money(t)}` : 'Send offer'} style={{ flex: 2 }} disabled={!ok || busy} onPress={send} /></View></Dock>}
+  </KeyboardAvoidingView>;
+}

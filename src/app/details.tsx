@@ -1,7 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import { call, getSession } from '../lib/api';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { measure, upcomingDays } from '../lib/load';
+import { ErrorLine } from '../ui/form';
 import { useStore } from '../lib/store';
 import { back, Btn, Dock, H, T, Top, Truck, tap } from '../ui/kit';
 import { C } from '../ui/theme';
@@ -9,15 +11,27 @@ import { C } from '../ui/theme';
 const WINDOWS = ['8 to 10 AM', '10 to noon', '1 to 3 PM'];
 const Field = ({ label, value, onChange, placeholder, lines }: { label: string; value: string; onChange: (s: string) => void; placeholder: string; lines?: number }) => <View style={{ gap: 5 }}><T size={15} bold>{label}</T><TextInput accessibilityLabel={label} value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor="#6F7F76" multiline={!!lines} style={{ fontSize: 16, color: C.ink, borderWidth: 1, borderColor: '#BCCBC2', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, minHeight: lines ? lines * 24 + 24 : 48, textAlignVertical: 'top' }} /></View>;
 export default function Details() {
-  const { mover } = useLocalSearchParams<{ mover?: string }>(), { move, edit, mover: find, send } = useStore(), m = find(mover), L = measure(move.items), days = useMemo(() => upcomingDays(45), []);
-  const ok = !!move.from.trim() && !!move.to.trim() && L.count > 0;
+  const { mover } = useLocalSearchParams<{ mover?: string }>(), { move, edit, mover: find, send, demo } = useStore(), m = find(mover), L = measure(move.items), days = useMemo(() => upcomingDays(45), []);
+  const [busy, setBusy] = useState(false), [err, setErr] = useState(''), name = move.name ?? '', phone = move.phone ?? '';
+  const ok = !!move.from.trim() && !!move.to.trim() && L.count > 0 && (demo || (name.trim().length > 1 && phone.replace(/\D/g, '').length >= 10));
+  // A real request goes to the mover through the PackRocket server.
+  const sendReal = async () => {
+    if (!m) return; setBusy(true); setErr('');
+    try {
+      const where = (a: string, n: string) => [a.trim(), n.trim()].filter(Boolean).join(' (') + (n.trim() ? ')' : '');
+      const j = await call('/api/leads', { body: { moverId: m.id, customerName: name.trim(), customerPhone: phone.trim(), customerEmail: getSession()?.email, moveDate: move.date, preferredTime: move.window, pickupAddress: where(move.from, move.fromNote), dropoffAddress: where(move.to, move.toNote), homeSize: `${L.count} items, ${L.pct}% of a 16 ft truck`, notes: move.note.trim() || undefined, items: move.items } });
+      router.dismissTo('/');
+      if (j.leadId) router.push(`/request/${j.leadId}`); else router.push('/moves');
+    } catch (e: any) { setErr(e.message); }
+    setBusy(false);
+  };
   return <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: '#fff' }}><ScrollView keyboardDismissMode="interactive" keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 28 }}><Top />
     <View style={{ padding: 20, paddingTop: 10, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}><H size={32} style={{ flex: 1 }}>{m ? `Ask ${m.name}` : 'Your move'}</H>{m && <Truck m={m} w={104} />}</View>
-    <View style={{ paddingHorizontal: 20, gap: 14 }}><Field label="Moving from" value={move.from} onChange={(from) => edit({ from })} placeholder="Street address" /><Field label="Floor, stairs or elevator" value={move.fromNote} onChange={(fromNote) => edit({ fromNote })} placeholder="Third floor, no elevator" /><Field label="Moving to" value={move.to} onChange={(to) => edit({ to })} placeholder="Street address" /><Field label="Floor, stairs or elevator there" value={move.toNote} onChange={(toNote) => edit({ toNote })} placeholder="Ground floor" /></View>
+    <View style={{ paddingHorizontal: 20, gap: 14 }}>{!demo && <><Field label="Your name" value={name} onChange={(v) => edit({ name: v })} placeholder="First and last name" /><Field label="Phone" value={phone} onChange={(v) => edit({ phone: v })} placeholder="(555) 555-0100" /><T size={14} color={C.mut} style={{ marginTop: -6 }}>The mover sees your number only after you book them.</T></>}<Field label="Moving from" value={move.from} onChange={(from) => edit({ from })} placeholder="Street address" /><Field label="Floor, stairs or elevator" value={move.fromNote} onChange={(fromNote) => edit({ fromNote })} placeholder="Third floor, no elevator" /><Field label="Moving to" value={move.to} onChange={(to) => edit({ to })} placeholder="Street address" /><Field label="Floor, stairs or elevator there" value={move.toNote} onChange={(toNote) => edit({ toNote })} placeholder="Ground floor" /></View>
     <H style={{ padding: 20, paddingBottom: 10 }}>Which day?</H>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentOffset={{ x: Math.max(0, days.indexOf(move.date) - 2) * 70, y: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 20 }}>{days.map((d) => { const on = d === move.date, [y, mo, n] = d.split('-').map(Number), t = new Date(y, mo - 1, n); return <Pressable key={d} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={t.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })} onPress={() => { tap(); edit({ date: d }); }} style={{ width: 62, height: 84, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? C.ink : C.fill }}><T size={14} color={on ? '#fff' : C.ink}>{t.toLocaleDateString('en-US', { weekday: 'short' })}</T><H size={25} color={on ? '#fff' : C.ink}>{n}</H><T size={13} color={on ? '#fff' : C.mut}>{t.toLocaleDateString('en-US', { month: 'short' })}</T></Pressable>; })}</ScrollView>
     <View style={{ padding: 20, gap: 10 }}><H>Arrival window</H><View style={{ flexDirection: 'row', gap: 8 }}>{WINDOWS.map((w) => { const on = w === move.window; return <Pressable key={w} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { tap(); edit({ window: w }); }} style={{ flex: 1, height: 50, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? C.ink : C.fill }}><T size={15} bold color={on ? '#fff' : C.ink}>{w}</T></Pressable>; })}</View>
       <Pressable accessibilityRole="button" onPress={() => router.push('/items')} style={{ backgroundColor: C.fill, borderRadius: 20, padding: 16, flexDirection: 'row', justifyContent: 'space-between', marginTop: 12 }}><T bold>{L.count} items, {L.pct}% of a 16 ft truck</T><T bold color={C.green}>Edit</T></Pressable>
       <Field label="Anything they should know?" lines={3} value={move.note} onChange={(note) => edit({ note })} placeholder="Parking, pets, the heavy thing in the closet" /></View>
-  </ScrollView><Dock>{m ? <><Btn title="Send request" disabled={!ok} onPress={() => { send(m.id); router.dismissTo('/'); router.push('/offer'); }} /><T size={14} color={C.mut} style={{ textAlign: 'center', marginTop: 8 }}>{ok ? 'Free to ask. You only pay once you book.' : 'Add both addresses and at least one item.'}</T></> : <Btn title="Done" onPress={back} />}</Dock></KeyboardAvoidingView>;
+  </ScrollView><Dock>{m ? <><ErrorLine text={err} /><Btn title={busy ? 'Sending' : 'Send request'} disabled={!ok || busy} onPress={() => { if (!demo) return sendReal(); send(m.id); router.dismissTo('/'); router.push('/offer'); }} /><T size={14} color={C.mut} style={{ textAlign: 'center', marginTop: 8 }}>{ok ? 'Free to ask. You only pay once you book.' : demo ? 'Add both addresses and at least one item.' : 'Add your name, phone, both addresses and at least one item.'}</T></> : <Btn title="Done" onPress={back} />}</Dock></KeyboardAvoidingView>;
 }

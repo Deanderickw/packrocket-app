@@ -1,4 +1,5 @@
-import { Tabs } from 'expo-router';
+import { Redirect, Tabs } from 'expo-router';
+import { useAuth } from '../../lib/auth';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '../../ui/kit';
@@ -7,7 +8,10 @@ import { C } from '../../ui/theme';
 
 const icon = (name: IconName) => ({ color }: { color: unknown }) => <Icon name={name} color={String(color)} size={26} />;
 export default function TabLayout() {
-  const { bottom } = useSafeAreaInsets();
+  const { bottom } = useSafeAreaInsets(), { ready, session, welcomed } = useAuth();
+  if (!ready) return null;
+  if (session?.role === 'mover') return <Redirect href="/pro" />;
+  if (!welcomed) return <Redirect href="/welcome" />;
   return <Tabs screenOptions={{ headerShown: false, tabBarActiveTintColor: C.green, tabBarInactiveTintColor: C.mut, tabBarLabelStyle: { fontSize: 12, fontWeight: '600' }, tabBarStyle: { backgroundColor: '#fff', borderTopColor: '#DCE5DF', height: 62 + bottom, paddingTop: 5 }, tabBarIconStyle: { height: 32 } }}>
     <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: icon('home') }} />
     <Tabs.Screen name="movers" options={{ title: 'Movers', tabBarIcon: icon('deck') }} />
