@@ -32,7 +32,7 @@ export const LETTERING: { key: LetterKey; label: string; font: string; wide: num
   { key: 'tall', label: 'Tall', font: F.tall, wide: 0.42, max: 31, caps: true },
   { key: 'retro', label: 'Retro', font: F.retro, wide: 0.62, max: 32 },
 ];
-export type Lettering = { font?: string; line1?: string; line2?: string };
+export type Lettering = { font?: string; line1?: string; line2?: string; logo?: string };
 
 export function paint(id: string, name: string, own?: string, letters: Lettering = {}) {
   const h = hash(id), mine = own && /^#[0-9a-fA-F]{6}$/.test(own);
@@ -40,7 +40,7 @@ export function paint(id: string, name: string, own?: string, letters: Lettering
   const style = LETTERING.find((x) => x.key === letters.font) ?? LETTERING[[1, 0, 2][(h >> 4) % 3]];
   const s = letters.line1?.trim() ? { line1: letters.line1.trim(), line2: letters.line2?.trim() ?? '' } : signage(name);
   const up = (t: string) => (style.caps ? t.toUpperCase() : t), line1 = up(s.line1), line2 = up(s.line2), longest = Math.max(line1.length, line2.length, 1);
-  return { line1, line2, color, onColor, tint, font: style.font, letterKey: style.key, fontSize: Math.min(style.max, Math.floor(182 / (longest * style.wide))) };
+  return { line1, line2, color, onColor, tint, font: style.font, letterKey: style.key, logo: letters.font === 'logo' && letters.logo ? letters.logo : undefined, fontSize: Math.min(style.max, Math.floor(182 / (longest * style.wide))) };
 }
 
 type Rec = { id: string; fields: Record<string, any> };
@@ -50,7 +50,7 @@ export function fromApi(r: Rec): Mover {
   const f = r.fields, name = f.Name || 'Mover', price = Number(f['Starting price']) || 0, rate = Number(f['Hourly Rate']) || 0;
   const type = f['Pricing Type'] === 'hourly' && rate ? 'hourly' : f['Pricing Type'] === 'start' && price ? 'start' : price && f['Pricing Type'] !== 'quote' ? 'start' : 'quote';
   return {
-    id: String(r.id), name, ...paint(String(r.id), name, f['Truck Color'], { font: f['Truck Font'], line1: f['Truck Line 1'], line2: f['Truck Line 2'] }),
+    id: String(r.id), name, ...paint(String(r.id), name, f['Truck Color'], { font: f['Truck Font'], line1: f['Truck Line 1'], line2: f['Truck Line 2'], logo: f.Logo?.[0]?.url }), badge: f.Logo?.[0]?.url || undefined,
     pricing: type, from: price || undefined, rate: rate || undefined, insurance: f.Insurance || '',
     rating: f.Rating ? Number(f.Rating) : null, reviews: null, miles: f._distanceMiles ?? null,
     city: [f.City, f.State].filter(Boolean).join(', '), lat: Number(f.Lat) || null, lng: Number(f.Lng) || null,

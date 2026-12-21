@@ -1,6 +1,8 @@
 export type Pricing = 'hourly' | 'start' | 'quote';
 export type Mover = {
   id: string; name: string; line1: string; line2: string; font: string; fontSize: number;
+  /** Logo shown on the truck side instead of lettering, when the mover chose it. */ logo?: string;
+  /** The mover's uploaded logo, shown as a small badge by their name. */ badge?: string;
   color: string; onColor: string; tint: string;
   pricing: Pricing; rate?: number; from?: number; hourAdjust?: number;
   rating: number | null; reviews: number | null; miles: number | null;

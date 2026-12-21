@@ -3,7 +3,7 @@ import { useMemo, type ReactNode } from 'react';
 import { Image, Platform, Pressable, StyleSheet, Text, View, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import Svg, { SvgXml, Text as SvgText } from 'react-native-svg';
+import Svg, { Image as SvgImage, Rect, SvgXml, Text as SvgText } from 'react-native-svg';
 import type { Mover } from '../lib/types';
 import { ART, LOAD_LAYERS, type ArtName } from './art';
 import { ICONS, type IconName } from './icons';
@@ -20,8 +20,10 @@ export function Icon({ name, size = 22, color = C.ink }: { name: IconName; size?
   return <SvgXml xml={xml} width={size} height={size} />;
 }
 // The brand object: a truck wearing the mover's paint and lettering.
-export function Truck({ m, w }: { m: Pick<Mover, 'color' | 'onColor' | 'line1' | 'line2' | 'font' | 'fontSize'>; w: number }) {
+export function Truck({ m, w }: { m: Pick<Mover, 'color' | 'onColor' | 'line1' | 'line2' | 'font' | 'fontSize' | 'logo'>; w: number }) {
   const h = w * 150 / 320, two = !!m.line2;
+  // The mover's own logo goes on a white plate on the side of the box.
+  if (m.logo) return <View style={{ width: w, height: h }}><Art name="truck" w={w} h={h} color={m.color} /><Svg width={w} height={h} viewBox="0 0 320 150" style={StyleSheet.absoluteFill}><Rect x={40} y={24} width={146} height={68} rx={10} fill="#fff" /><SvgImage href={{ uri: m.logo }} x={46} y={28} width={134} height={60} preserveAspectRatio="xMidYMid meet" /></Svg></View>;
   return <View style={{ width: w, height: h }}>
     <Art name="truck" w={w} h={h} color={m.color} />
     <Svg width={w} height={h} viewBox="0 0 320 150" style={StyleSheet.absoluteFill}>

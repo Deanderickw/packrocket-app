@@ -6,12 +6,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { call, getSession } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { DEMO_TOKEN } from '../../lib/demoMover';
+// In sample mode the picked file stays on the phone, so it is shown straight from where it is.
+const sample = () => getSession()?.accessToken === DEMO_TOKEN;
 import { fromApi, LETTERING, paint, signage, TRUCK_COLORS, type LetterKey } from '../../lib/movers';
 import { Btn, H, Icon, Segments, T, Truck, tap } from '../../ui/kit';
 import { Choice, ErrorLine, Field } from '../../ui/form';
 import { C } from '../../ui/theme';
 
-type Form = { pricing: 'hourly' | 'start' | 'quote'; rate: string; start: string; crew: string; insurance: '' | 'insured' | 'on_request' | 'none'; color: string; letters: LetterKey; line1: string; line2: string; description: string; services: string };
+type Form = { pricing: 'hourly' | 'start' | 'quote'; rate: string; start: string; crew: string; insurance: '' | 'insured' | 'on_request' | 'none'; color: string; side: 'letters' | 'logo'; logo: string; letters: LetterKey; line1: string; line2: string; description: string; services: string };
 const PRICING = { Hourly: 'hourly', 'Starting price': 'start', 'Free quote': 'quote' } as const;
 export default function Listing() {
   const { top } = useSafeAreaInsets(), a = useAuth(), email = getSession()?.email ?? '';
@@ -21,14 +23,14 @@ export default function Listing() {
     call('/api/movers/by-email', { query: { email } }).then((r) => {
       const x = r.record.fields, m = fromApi(r.record);
       setId(r.record.id); setName(m.name); setPhotos((x.Photo ?? []).map((p: { url: string }) => p.url));
-      setF({ pricing: m.pricing, rate: m.rate ? String(m.rate) : '', start: m.from ? String(m.from) : '', crew: x['Crew Size'] ? String(x['Crew Size']) : '', insurance: m.insurance, color: x['Truck Color'] || m.color, letters: (x['Truck Font'] || paint(r.record.id, m.name).letterKey) as LetterKey, line1: x['Truck Line 1'] || signage(m.name).line1, line2: x['Truck Line 1'] ? x['Truck Line 2'] || '' : signage(m.name).line2, description: m.about, services: m.services.join(', ') });
+      setF({ pricing: m.pricing, rate: m.rate ? String(m.rate) : '', start: m.from ? String(m.from) : '', crew: x['Crew Size'] ? String(x['Crew Size']) : '', insurance: m.insurance, color: x['Truck Color'] || m.color, side: x['Truck Font'] === 'logo' && x.Logo?.[0]?.url ? 'logo' : 'letters', logo: x.Logo?.[0]?.url ?? '', letters: (x['Truck Font'] && x['Truck Font'] !== 'logo' ? x['Truck Font'] : paint(r.record.id, m.name).letterKey) as LetterKey, line1: x['Truck Line 1'] || signage(m.name).line1, line2: x['Truck Line 1'] ? x['Truck Line 2'] || '' : signage(m.name).line2, description: m.about, services: m.services.join(', ') });
     }).catch((e) => setErr(e.message));
   }, [email]);
   const set = <K extends keyof Form>(k: K, v: Form[K]) => { setF((p) => p && { ...p, [k]: v }); setSaved(false); };
   const save = async () => {
     if (!f) return; setBusy('save'); setErr('');
     try {
-      await call('/api/update-listing', { body: { email, pricing_type: f.pricing, hourly_rate: f.rate || null, starting_price: f.start || null, crew_size: f.crew || null, insurance_status: f.insurance || null, truck_color: f.color, truck_font: f.letters, truck_line1: f.line1.trim(), truck_line2: f.line2.trim(), description: f.description, services: f.services.split(',').map((s) => s.trim()).filter(Boolean) } });
+      await call('/api/update-listing', { body: { email, pricing_type: f.pricing, hourly_rate: f.rate || null, starting_price: f.start || null, crew_size: f.crew || null, insurance_status: f.insurance || null, truck_color: f.color, truck_font: f.side === 'logo' && f.logo ? 'logo' : f.letters, ...(sample() ? { sample_logo: f.logo, sample_photos: photos } : {}), truck_line1: f.line1.trim(), truck_line2: f.line2.trim(), description: f.description, services: f.services.split(',').map((s) => s.trim()).filter(Boolean) } });
       setSaved(true);
     } catch (e: any) { setErr(e.message); }
     setBusy('');
@@ -37,23 +39,43 @@ export default function Listing() {
     const pick = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8, allowsEditing: true, aspect: [4, 3] });
     if (pick.canceled) return;
     const fd = new FormData(), asset = pick.assets[0];
+    if (sample()) { setPhotos((p) => [...p, asset.uri].slice(0, 5)); return; }
     fd.append('email', email);
     fd.append('file', { uri: asset.uri, name: asset.fileName ?? 'photo.jpg', type: asset.mimeType ?? 'image/jpeg' } as unknown as Blob);
     setBusy('photo'); setErr('');
     try { const r = await call('/api/upload-gallery-photo', { form: fd }); setPhotos(r.gallery ?? photos); } catch (e: any) { setErr(e.message); }
     setBusy('');
   };
+  const addLogo = async () => {
+    const pick = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.9 });
+    if (pick.canceled) return;
+    const fd = new FormData(), asset = pick.assets[0];
+    if (sample()) { setF((p) => p && { ...p, logo: asset.uri, side: 'logo' }); return; }
+    fd.append('email', email);
+    fd.append('file', { uri: asset.uri, name: asset.fileName ?? 'logo.png', type: asset.mimeType ?? 'image/png' } as unknown as Blob);
+    setBusy('logo'); setErr('');
+    try { const r = await call('/api/upload-logo', { form: fd }); setF((p) => p && { ...p, logo: r.url, side: 'logo' }); setSaved(false); } catch (e: any) { setErr(e.message); }
+    setBusy('');
+  };
   const removePhoto = (url: string) => Alert.alert('Remove this photo?', undefined, [{ text: 'Keep', style: 'cancel' }, { text: 'Remove', style: 'destructive', onPress: async () => { try { const r = await call('/api/delete-gallery-photo', { body: { email, url } }); setPhotos(r.gallery ?? photos.filter((p) => p !== url)); } catch (e: any) { setErr(e.message); } } }]);
   const del = () => Alert.alert('Delete your mover account?', 'Your profile comes off PackRocket and you are signed out. This cannot be undone.', [{ text: 'Keep my account', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: async () => { try { await a.deleteAccount(); router.replace('/welcome'); } catch (e: any) { setErr(e.message); } } }]);
   if (!f) return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: '#fff' }}>{err ? <ErrorLine text={err} /> : <ActivityIndicator color={C.green} />}</View>;
-  const truck = paint(id || email, name, f.color, { font: f.letters, line1: f.line1, line2: f.line2 });
-  return <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: '#fff' }}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 40 }}>
-    <View style={{ backgroundColor: truck.tint, paddingTop: top + 12 }}><H size={30} style={{ paddingHorizontal: 20 }}>Your truck</H><T color={C.mut} style={{ paddingHorizontal: 20 }}>Customers see it on every card and on your profile.</T><Truck m={truck} w={390} />
-      <View style={{ flexDirection: 'row', gap: 10, padding: 16, paddingTop: 4, flexWrap: 'wrap' }}>{TRUCK_COLORS.map((c) => <Pressable key={c} accessibilityRole="radio" accessibilityLabel={`Paint ${c}`} accessibilityState={{ checked: c === f.color }} onPress={() => { tap(); set('color', c); }} style={{ width: 44, height: 44, borderRadius: 44, backgroundColor: c, borderWidth: c === f.color ? 4 : 0, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>{c === f.color && <Icon name="check" size={18} color={c === '#10261A' ? '#fff' : '#10261A'} />}</Pressable>)}</View>
-      <View style={{ paddingHorizontal: 16, paddingBottom: 18, gap: 12 }}><T bold>Lettering</T>
+  const truck = paint(id || email, name, f.color, { font: f.side === 'logo' ? 'logo' : f.letters, line1: f.line1, line2: f.line2, logo: f.logo });
+  return <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: '#fff' }}><ScrollView keyboardShouldPersistTaps="handled" stickyHeaderIndices={[1]} contentContainerStyle={{ paddingBottom: 40 }}>
+    <View style={{ backgroundColor: truck.tint, paddingTop: top + 12, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}><View style={{ flex: 1 }}><H size={30}>Your truck</H><T color={C.mut}>Customers see it on every card and on your profile.</T></View><Pressable accessibilityRole="button" onPress={() => router.push('/mover/me')} style={{ height: 40, borderRadius: 99, backgroundColor: '#fff', paddingHorizontal: 14, justifyContent: 'center' }}><T size={14} bold>Preview</T></Pressable></View>
+    {/* Stays at the top while scrolling, so the truck is in view while editing. */}
+    <View style={{ backgroundColor: truck.tint, alignItems: 'center', borderBottomWidth: 1, borderColor: 'rgba(16,38,26,.08)' }}><Truck m={truck} w={360} /></View>
+    <View style={{ backgroundColor: truck.tint }}>
+      <View style={{ flexDirection: 'row', gap: 10, padding: 16, paddingTop: 12, flexWrap: 'wrap' }}>{TRUCK_COLORS.map((c) => <Pressable key={c} accessibilityRole="radio" accessibilityLabel={`Paint ${c}`} accessibilityState={{ checked: c === f.color }} onPress={() => { tap(); set('color', c); }} style={{ width: 44, height: 44, borderRadius: 44, backgroundColor: c, borderWidth: c === f.color ? 4 : 0, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>{c === f.color && <Icon name="check" size={18} color={c === '#10261A' ? '#fff' : '#10261A'} />}</Pressable>)}</View>
+      <View style={{ paddingHorizontal: 16, paddingBottom: 18, gap: 12 }}>
+        <Segments options={['Lettering', 'Your logo'] as const} value={f.side === 'logo' ? 'Your logo' : 'Lettering'} onChange={(v) => set('side', v === 'Your logo' ? 'logo' : 'letters')} />
+        {f.side === 'logo' ? <Pressable accessibilityRole="button" onPress={addLogo} disabled={!!busy} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: '#fff', borderRadius: 16, padding: 14 }}>
+          <View style={{ width: 52, height: 52, borderRadius: 12, backgroundColor: C.fill, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>{busy === 'logo' ? <ActivityIndicator color={C.green} /> : f.logo ? <Image source={{ uri: f.logo }} style={{ width: 52, height: 52 }} resizeMode="contain" /> : <Icon name="plus" />}</View>
+          <View style={{ flex: 1 }}><T bold>{f.logo ? 'Replace your logo' : 'Upload your logo'}</T><T size={14} color={C.mut}>Works best on a white or clear background. It shows on your truck and next to your name.</T></View></Pressable> : <>
+        <T bold>Lettering</T>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>{LETTERING.map((l) => <Pressable key={l.key} accessibilityRole="radio" accessibilityLabel={`${l.label} lettering`} accessibilityState={{ checked: l.key === f.letters }} onPress={() => { tap(); set('letters', l.key); }} style={{ height: 52, minWidth: 82, paddingHorizontal: 14, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: l.key === f.letters ? C.ink : '#fff' }}><T style={{ fontFamily: l.font, fontSize: l.key === 'script' ? 24 : 19, color: l.key === f.letters ? '#fff' : C.ink }}>{l.caps ? l.label.toUpperCase() : l.label}</T></Pressable>)}</ScrollView>
         <View style={{ flexDirection: 'row', gap: 10 }}><View style={{ flex: 1 }}><Field label="Top line" value={f.line1} onChange={(v) => set('line1', v.slice(0, 14))} placeholder="Otter" /></View><View style={{ flex: 1 }}><Field label="Bottom line" value={f.line2} onChange={(v) => set('line2', v.slice(0, 14))} placeholder="& Sons" /></View></View>
-        <T size={14} color={C.mut}>Up to 14 letters a line. Pick the style closest to your logo.</T></View></View>
+        <T size={14} color={C.mut}>Up to 14 letters a line. Pick the style closest to your logo.</T></>}</View></View>
     <View style={{ padding: 20, gap: 14 }}>
       <H>How you price</H>
       <Segments options={Object.keys(PRICING) as (keyof typeof PRICING)[]} value={(Object.keys(PRICING) as (keyof typeof PRICING)[]).find((k) => PRICING[k] === f.pricing)!} onChange={(k) => set('pricing', PRICING[k])} />
