@@ -1,12 +1,16 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ApiError, call, getSession, loadSession, onSession, setSession, type Role, type Session } from './api';
+import { linkAccount, providerSignIn, type Provider, type Tokens } from './social';
 
 type SignUp = { name: string; email: string; password: string; business?: string; phone?: string; zip?: string };
 type Auth = {
   ready: boolean; session: Session | null; welcomed: boolean; setWelcomed: () => void;
   signIn: (role: Role, email: string, password: string) => Promise<void>;
   signUp: (role: Role, f: SignUp) => Promise<void>;
+  /** Apple or Google. Resolves to the tokens and whether a new mover still has to add business details. */
+  social: (role: Role, p: Provider) => Promise<{ tokens: Tokens; needsDetails: boolean }>;
+  finishMover: (t: Tokens, d: { business: string; phone: string; zip: string }) => Promise<void>;
   signOut: () => Promise<void>; deleteAccount: () => Promise<void>; resetPassword: (email: string) => Promise<void>;
 };
 const Ctx = createContext<Auth | null>(null);
@@ -39,8 +43,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       AsyncStorage.setItem(WELCOMED, '1').catch(() => {}); setW(true);
     };
+    const done = async (role: Role, t: Tokens, name: string) => {
+      await setSession({ role, email: t.email, name: name || t.name, accessToken: t.accessToken, refreshToken: t.refreshToken });
+      AsyncStorage.setItem(WELCOMED, '1').catch(() => {}); setW(true);
+    };
     return {
       ready, session, welcomed, signIn,
+      social: async (role, p) => {
+        const tokens = await providerSignIn(p), j = await linkAccount(tokens, { role });
+        if (j.needsDetails) return { tokens, needsDetails: true };
+        await done(role, tokens, j.name); return { tokens, needsDetails: false };
+      },
+      finishMover: async (t, d) => {
+        const phone = e164(d.phone);
+        if (!phone) throw new ApiError('Enter a 10-digit US phone number.', 400);
+        const j = await linkAccount(t, { role: 'mover', businessName: d.business.trim(), phoneE164: phone, zipCode: d.zip.trim() });
+        if (j.needsDetails) throw new ApiError('Add your business name, phone and 5-digit ZIP.', 400);
+        await done('mover', t, j.name);
+      },
       setWelcomed: () => { setW(true); AsyncStorage.setItem(WELCOMED, '1').catch(() => {}); },
       signUp: async (role, f) => {
         if (role === 'customer') await call('/api/customer/signup', { body: { fullName: f.name, email: f.email.trim(), password: f.password } });

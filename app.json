@@ -12,7 +12,8 @@
       "bundleIdentifier": "co.packrocket.app",
       "config": {
         "usesNonExemptEncryption": false
-      }
+      },
+      "usesAppleSignIn": true
     },
     "web": {
       "bundler": "metro",
@@ -37,7 +38,9 @@
           "cameraPermission": false,
           "microphonePermission": false
         }
-      ]
+      ],
+      "expo-web-browser",
+      "expo-apple-authentication"
     ]
   }
 }
