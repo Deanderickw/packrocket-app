@@ -1,6 +1,6 @@
 import type { BottomTabBarProps } from 'expo-router/tabs';
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, Animated, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { Icon, T, tap } from './kit';
@@ -48,7 +48,6 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, icons }: Bo
   return <View style={{ height: BAR + bottom, backgroundColor: 'transparent' }}>
     <AnimatedSvg width={width * 2} height={BAR + bottom + 2} style={[StyleSheet.absoluteFill, { width: width * 2, transform: [{ translateX: notchX }] }]}>
       <Path d={barPath(width)} fill="#fff" />
-      <Path d={edgePath(width)} stroke="#000" strokeOpacity={0.05} strokeWidth={6} fill="none" />
       <Path d={edgePath(width)} stroke="#DCE5DF" strokeWidth={1} fill="none" />
     </AnimatedSvg>
     <Animated.View pointerEvents="none" style={[styles.ball, { transform: [{ translateX: ballX }, { scale: swell }] }]}><Icon name={activeIcon} color="#fff" size={24} /></Animated.View>
@@ -71,6 +70,5 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, icons }: Bo
 const styles = StyleSheet.create({
   ball: {
     position: 'absolute', left: 0, top: -BALL / 2 + 4, width: BALL, height: BALL, borderRadius: BALL, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center',
-    ...Platform.select({ web: { boxShadow: '0 6px 14px rgba(0,133,62,.35)' } as object, default: { shadowColor: C.green, shadowOpacity: 0.35, shadowRadius: 10, shadowOffset: { width: 0, height: 5 }, elevation: 6 } }),
   },
 });
