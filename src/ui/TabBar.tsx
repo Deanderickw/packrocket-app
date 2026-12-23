@@ -10,17 +10,18 @@ import { C } from './theme';
 // The bottom bar: a white bar with a curved notch, and a green circle floating in the notch
 // holding the active tab's icon. Both follow the selected tab on springs; the circle lags a touch
 // behind the notch and swells as it lands, which gives the liquid feel.
-const BAR = 62, BALL = 54, DEPTH = 30, HALF = 64; // bar height, circle size, notch depth, half the notch width
+const BAR = 56, BALL = 46, DEPTH = 28, HALF = 50; // bar height, circle size, notch depth, half the notch width
+const GAP = DEPTH - BALL / 2; // the even ring of space between the circle and the notch
 const AnimatedSvg = Animated.createAnimatedComponent(Svg);
 
 // One wide bar drawn once with the notch in its middle, slid sideways so the notch sits under the tab.
 function barPath(w: number) {
   const c = w, h = BAR + 60; // notch at x = w on a 2w-wide drawing; extra height runs under the home indicator
-  return `M0 0 H${c - HALF} C${c - HALF + 22} 0 ${c - 36} ${DEPTH} ${c} ${DEPTH} C${c + 36} ${DEPTH} ${c + HALF - 22} 0 ${c + HALF} 0 H${2 * w} V${h} H0 Z`;
+  return `M0 0 H${c - HALF} C${c - HALF + 14} 0 ${c - 34} ${DEPTH} ${c} ${DEPTH} C${c + 34} ${DEPTH} ${c + HALF - 14} 0 ${c + HALF} 0 H${2 * w} V${h} H0 Z`;
 }
 function edgePath(w: number) {
   const c = w;
-  return `M0 0.5 H${c - HALF} C${c - HALF + 22} 0.5 ${c - 36} ${DEPTH + 0.5} ${c} ${DEPTH + 0.5} C${c + 36} ${DEPTH + 0.5} ${c + HALF - 22} 0.5 ${c + HALF} 0.5 H${2 * w}`;
+  return `M0 0.5 H${c - HALF} C${c - HALF + 14} 0.5 ${c - 34} ${DEPTH + 0.5} ${c} ${DEPTH + 0.5} C${c + 34} ${DEPTH + 0.5} ${c + HALF - 14} 0.5 ${c + HALF} 0.5 H${2 * w}`;
 }
 
 export function TabBar({ state, descriptors, emitter, navigateToTab, icons }: BottomTabBarProps & { icons: Record<string, IconName> }) {
@@ -50,7 +51,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, icons }: Bo
       <Path d={barPath(width)} fill="#fff" />
       <Path d={edgePath(width)} stroke="#DCE5DF" strokeWidth={1} fill="none" />
     </AnimatedSvg>
-    <Animated.View pointerEvents="none" style={[styles.ball, { transform: [{ translateX: ballX }, { scale: swell }] }]}><Icon name={activeIcon} color="#fff" size={24} /></Animated.View>
+    <Animated.View pointerEvents="none" style={[styles.ball, { transform: [{ translateX: ballX }, { scale: swell }] }]}><Icon name={activeIcon} color="#fff" size={21} /></Animated.View>
     <View style={{ flexDirection: 'row', height: BAR }}>
       {state.routes.map((route, i) => {
         const on = i === state.index, { options } = descriptors[route.key], label = String(options.title ?? route.name);
@@ -59,9 +60,10 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, icons }: Bo
           if (!on && !e.defaultPrevented) { tap(); navigateToTab(route.key); }
         };
         return <Pressable key={route.key} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label} onPress={press} onLongPress={() => emitter.emit({ type: 'tabLongPress', target: route.key })}
-          style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 8 }}>
-          <View style={{ height: 30, justifyContent: 'center', opacity: on ? 0 : 1 }}><Icon name={icons[route.name] ?? 'home'} color={C.mut} size={24} /></View>
-          <T size={12} bold numberOfLines={1} color={on ? C.green : C.mut}>{label}</T>
+          style={{ flex: 1, alignItems: 'center', paddingTop: 8, gap: 2 }}>
+          <View style={{ height: 24, justifyContent: 'center', opacity: on ? 0 : 1 }}><Icon name={icons[route.name] ?? 'home'} color={C.mut} size={22} /></View>
+          {/* Every label sits on the same line, just below the notch. */}
+          <T size={11} bold numberOfLines={1} color={on ? C.green : C.mut} style={{ lineHeight: 14 }}>{label}</T>
         </Pressable>;
       })}
     </View>
@@ -69,6 +71,6 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, icons }: Bo
 }
 const styles = StyleSheet.create({
   ball: {
-    position: 'absolute', left: 0, top: -BALL / 2 + 4, width: BALL, height: BALL, borderRadius: BALL, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center',
+    position: 'absolute', left: 0, top: DEPTH - GAP - BALL, width: BALL, height: BALL, borderRadius: BALL, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center',
   },
 });
