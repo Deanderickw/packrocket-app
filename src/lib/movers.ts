@@ -40,7 +40,8 @@ export function paint(id: string, name: string, own?: string, letters: Lettering
   const style = LETTERING.find((x) => x.key === letters.font) ?? LETTERING[[1, 0, 2][(h >> 4) % 3]];
   const s = letters.line1?.trim() ? { line1: letters.line1.trim(), line2: letters.line2?.trim() ?? '' } : signage(name);
   const up = (t: string) => (style.caps ? t.toUpperCase() : t), line1 = up(s.line1), line2 = up(s.line2), longest = Math.max(line1.length, line2.length, 1);
-  return { line1, line2, color, onColor, tint, font: style.font, letterKey: style.key, logo: letters.font === 'logo' && letters.logo ? letters.logo : undefined, fontSize: Math.min(style.max, Math.floor(182 / (longest * style.wide))) };
+  // Every truck sits on the same quiet gray, so the truck's own paint is the only color.
+  return { line1, line2, color, onColor, tint: '#F4F5F4', font: style.font, letterKey: style.key, logo: letters.font === 'logo' && letters.logo ? letters.logo : undefined, fontSize: Math.min(style.max, Math.floor(182 / (longest * style.wide))) };
 }
 
 type Rec = { id: string; fields: Record<string, any> };

@@ -27,11 +27,11 @@ export default function RequestScreen() {
       {r.status === 'sent' && <T size={17}>{r.moverName} has your date, addresses and item list. You'll get an email and see their answer here.</T>}
       {r.status === 'declined' && <><T size={17}>They can't do that day. Ask another mover; your list is still saved.</T><Btn title="Find another mover" onPress={() => router.push('/movers')} /></>}
       {o && (r.status === 'offered' || r.status === 'booked') && <>
-        {!!o.message && <View style={{ backgroundColor: C.fill, borderRadius: 20, borderTopLeftRadius: 6, padding: 16 }}><T>{o.message}</T></View>}
+        {!!o.message && <View style={{ backgroundColor: C.fill, borderRadius: 14, borderTopLeftRadius: 6, padding: 16 }}><T>{o.message}</T></View>}
         <View style={{ borderTopWidth: 2, borderColor: C.ink }}>{rows.map(([k, v]) => <View key={k} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 16, paddingVertical: 12, borderBottomWidth: 1, borderColor: C.line }}><T color={C.mut}>{k}</T><T bold style={{ flex: 1, textAlign: 'right' }}>{v}</T></View>)}
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, paddingVertical: 14 }}><View style={{ flex: 1 }}><T bold>{offerLine(o)}</T><T size={14} color={C.mut}>{o.pricing === 'hourly' ? 'Final bill is hours worked' : 'Agreed up front'}, paid to the mover on move day</T></View><H size={32}>{money(o.total)}</H></View></View></>}
       {r.status === 'booked' && <View style={{ gap: 10 }}><Btn title={`Message ${r.moverName}`} onPress={() => router.push({ pathname: '/thread', params: { lead: r.id } })} />{!!r.moverPhone && <Btn kind="soft" title={`Call ${r.moverPhone}`} onPress={() => Linking.openURL(`tel:${r.moverPhone}`)} />}</View>}
-      {(r.canReview || editing) && <View style={{ backgroundColor: C.fill, borderRadius: 20, padding: 16, gap: 12 }}>
+      {(r.canReview || editing) && <View style={{ backgroundColor: C.fill, borderRadius: 14, padding: 16, gap: 12 }}>
         <H size={22}>How did {r.moverName} do?</H><T size={15} color={C.mut}>Your review shows on their profile with your first name. It helps other people pick a good crew.</T>
         <StarPicker value={stars} onChange={setStars} />
         <Field label="A few words (optional)" value={words} onChange={setWords} lines={3} placeholder="On time, careful with the stairs, nothing broken." />

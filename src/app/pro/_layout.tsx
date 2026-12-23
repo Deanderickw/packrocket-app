@@ -11,7 +11,7 @@ export default function ProLayout() {
   const { ready, session } = useAuth(), { bottom } = useSafeAreaInsets();
   if (!ready) return null;
   if (session?.role !== 'mover') return <Redirect href="/" />;
-  return <Tabs screenOptions={{ headerShown: false, tabBarActiveTintColor: C.green, tabBarInactiveTintColor: C.mut, tabBarLabelStyle: { fontSize: 12, fontWeight: '600' }, tabBarStyle: { backgroundColor: '#fff', borderTopColor: '#DCE5DF', height: 62 + bottom, paddingTop: 5 }, tabBarIconStyle: { height: 32 } }}>
+  return <Tabs screenOptions={{ headerShown: false, tabBarActiveTintColor: C.green, tabBarInactiveTintColor: C.mut, tabBarLabelStyle: { fontSize: 12, fontWeight: '600' }, tabBarStyle: { backgroundColor: '#fff', borderTopColor: C.line, height: 62 + bottom, paddingTop: 5 }, tabBarIconStyle: { height: 32 } }}>
     <Tabs.Screen name="index" options={{ title: 'Requests', tabBarIcon: icon('deck') }} />
     <Tabs.Screen name="chats" options={{ title: 'Messages', tabBarIcon: icon('chat') }} />
     <Tabs.Screen name="listing" options={{ title: 'My profile', tabBarIcon: icon('user') }} />
