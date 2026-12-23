@@ -18,7 +18,7 @@ export default function Settings() {
   };
   const real = a.session && a.session.accessToken !== 'demo-mover';
   return <ScrollView keyboardShouldPersistTaps="handled" style={{ backgroundColor: '#fff' }} contentContainerStyle={{ padding: 20, paddingTop: 22, gap: 18, paddingBottom: 40 }}><View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><H size={30}>Profile</H><Round icon="close" label="Close" onPress={back} /></View>
-    {real ? <View style={{ backgroundColor: C.fill, borderRadius: 18, padding: 16, gap: 12 }}>
+    {real ? <View style={{ paddingBottom: 16, borderBottomWidth: 1, borderColor: C.line, gap: 12 }}>
         <View><T bold>{a.session!.name || 'Signed in'}</T><T size={15} color={C.mut}>{a.session!.email}</T></View>
         </View>
       : <View style={{ gap: 10 }}><T color={C.mut}>Sign in to ask movers for a price and keep your requests in one place. What you've planned so far comes with you.</T><Btn title="Sign in or create an account" onPress={() => router.push('/auth')} /></View>}
