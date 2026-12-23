@@ -21,10 +21,10 @@ export function Launch() {
   const logoX = useRef(new Animated.Value(0)).current, logoY = useRef(new Animated.Value(0)).current, logoS = useRef(new Animated.Value(1)).current, logoFade = useRef(new Animated.Value(1)).current;
   const anim = useRef<Animated.CompositeAnimation | null>(null);
 
-  const W = Math.min(width * 0.86, 360), H = W * 150 / 320;
+  const W = Math.min(width * 0.8, 340), H = W * 150 / 320;
   const onPlate = (170 / 320) * W / LOGO_W; // logo fits the box side of the truck
-  // The truck's box side (113, 56 in its 320x150 drawing) lands on the screen center, where the logo already is.
-  const truckLeft = width / 2 - (113 / 320) * W, truckTop = height / 2 - (56 / 150) * H;
+  // The truck stops centered; the logo slides a little left onto its box side (113, 56 in the 320x150 drawing).
+  const truckLeft = (width - W) / 2, truckTop = height / 2 - (56 / 150) * H, plateDX = truckLeft + (113 / 320) * W - width / 2;
 
   useEffect(() => {
     if (!ready) return;
@@ -49,6 +49,7 @@ export function Launch() {
           Animated.parallel([
             Animated.timing(truckX, { toValue: 0, duration: 650, easing: out, useNativeDriver: true }),
             Animated.timing(logoS, { toValue: onPlate, duration: 450, delay: 200, easing: inOut, useNativeDriver: true }),
+            Animated.timing(logoX, { toValue: plateDX, duration: 450, delay: 200, easing: inOut, useNativeDriver: true }),
           ]),
           Animated.delay(350),
           Animated.parallel([
