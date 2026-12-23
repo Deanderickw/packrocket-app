@@ -17,8 +17,8 @@ const G = '<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><path fil
 // Customers sign in here by default. `as=mover` is the separate mover sign-in and registration.
 // Whichever one is used, the account's role decides where the app goes next.
 const WHY: Record<string, [string, string]> = {
-  send: ['Sign in to send your request', 'Your list, date and addresses stay just as they are.'],
-  book: ['Sign in to book', 'Your mover and offer stay just as they are.'],
+  send: ['Sign in or sign up to send your request', 'No account yet? Continue below and we’ll create a free one. Your list, date and addresses stay just as they are.'],
+  book: ['Sign in or sign up to book', 'No account yet? Continue below and we’ll create a free one. Your mover and offer stay just as they are.'],
 };
 export default function Auth() {
   const p = useLocalSearchParams<{ as?: string; why?: string; mode?: string }>(), mover = p.as === 'mover', a = useAuth(), { demo, setDemo } = useStore();
@@ -49,13 +49,13 @@ export default function Auth() {
   </Shell>;
 
   const [title, sub] = mover ? (up ? ['Join PackRocket as a mover', 'Free to join, no subscription. Customers near you send requests and you answer with your price.'] : ['Mover sign in', 'Requests, messages and your profile.'])
-    : WHY[p.why ?? ''] ?? ['Sign in to PackRocket', 'Ask movers for a price and keep your move in one place. What you planned so far comes with you.'];
+    : WHY[p.why ?? ''] ?? ['Sign in or sign up', 'New to PackRocket? Continue with Apple, Google or email and we’ll create your free account. What you planned so far comes with you.'];
   const ok = f.email.includes('@') && f.password.length >= (up ? 8 : 1) && (!up || (f.name.trim().length > 1 && (!mover || (!!f.business.trim() && f.phone.replace(/\D/g, '').length >= 10 && f.zip.length === 5))));
   return <Shell>
     <H size={30}>{title}</H><T color={C.mut} style={{ marginTop: -6 }}>{sub}</T>
     {apple && <AppleAuthentication.AppleAuthenticationButton buttonType={up ? AppleAuthentication.AppleAuthenticationButtonType.SIGN_UP : AppleAuthentication.AppleAuthenticationButtonType.CONTINUE} buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK} cornerRadius={R.m} style={{ height: 52, marginTop: 6 }} onPress={() => !busy && social('apple')} />}
     <Pressable accessibilityRole="button" accessibilityLabel="Continue with Google" disabled={busy} onPress={() => social('google')} style={({ pressed }) => ({ height: 52, borderRadius: R.m, borderWidth: 1, borderColor: C.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: pressed ? C.fill : C.bg })}><SvgXml xml={G} width={20} height={20} /><T bold size={17}>Continue with Google</T></Pressable>
-    {!mode ? <Btn kind="outline" title="Continue with email" onPress={() => setMode('in')} />
+    {!mode ? <Btn kind="outline" title="Sign in with email" onPress={() => setMode('in')} />
       : <><View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginVertical: 2 }}><View style={{ flex: 1, height: 1, backgroundColor: C.line }} /><T size={14} color={C.mut}>{up ? 'Or create an account with email' : 'Or use email'}</T><View style={{ flex: 1, height: 1, backgroundColor: C.line }} /></View>
         {up && <Field label="Your name" value={f.name} onChange={set('name')} auto="name" textContentType="name" />}
         {up && mover && <><Field label="Business name" value={f.business} onChange={set('business')} auto="organization" /><Field label="Business phone" value={f.phone} onChange={set('phone')} keyboard="phone-pad" auto="tel" hint="Customers see it only after they book you." /><Field label="ZIP code you work from" value={f.zip} onChange={(v) => set('zip')(v.replace(/\D/g, '').slice(0, 5))} keyboard="number-pad" auto="postal-code" /></>}
@@ -65,7 +65,7 @@ export default function Auth() {
         <Btn title={busy ? 'One moment' : up ? (mover ? 'Create mover account' : 'Create account') : 'Sign in'} disabled={!ok || busy} onPress={submit} />
         {!up && <Pressable accessibilityRole="button" onPress={forgot} style={{ height: 44, justifyContent: 'center' }}><T bold color={C.ink2}>Forgot password?</T></Pressable>}</>}
     {!mode && <ErrorLine text={err} />}
-    <Pressable accessibilityRole="button" onPress={() => { setMode(up ? 'in' : 'up'); setErr(''); }} style={{ height: 44, justifyContent: 'center' }}><T>{up ? 'Have an account? ' : mover ? 'New to PackRocket? ' : 'New here? '}<T bold color={C.green}>{up ? 'Sign in' : mover ? 'Join as a mover' : 'Create an account'}</T></T></Pressable>
+    <Pressable accessibilityRole="button" onPress={() => { setMode(up ? 'in' : 'up'); setErr(''); }} style={{ height: 44, justifyContent: 'center' }}><T>{up ? 'Already have an account? ' : mover ? 'Don’t have a mover account? ' : 'Don’t have an account? '}<T bold color={C.green}>{up ? 'Sign in' : mover ? 'Join as a mover' : 'Sign up'}</T></T></Pressable>
     <T size={13} color={C.mut}>By continuing you agree to PackRocket's <T size={13} color={C.ink2} style={{ textDecorationLine: 'underline' }} onPress={() => Linking.openURL(TERMS_URL)}>Terms of Service</T> and <T size={13} color={C.ink2} style={{ textDecorationLine: 'underline' }} onPress={() => Linking.openURL(PRIVACY_URL)}>Privacy Policy</T>.</T>
     <Pressable accessibilityRole="button" onPress={swap} style={({ pressed }) => ({ marginTop: 18, borderTopWidth: 1, borderColor: C.line, paddingTop: 16, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.6 : 1 })}>
       <Icon name={mover ? 'home' : 'truck'} color={C.ink2} /><View style={{ flex: 1 }}><T bold>{mover ? 'Planning a move?' : 'Sign in as a mover'}</T><T size={14} color={C.mut}>{mover ? 'Use a customer account instead' : 'Movers have their own account and dashboard'}</T></View><Icon name="chev" size={18} color={C.faint} /></Pressable>
