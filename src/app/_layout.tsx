@@ -10,6 +10,7 @@ import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider } from '../lib/auth';
 import { StoreProvider } from '../lib/store';
+import { Launch } from '../ui/Launch';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -23,7 +24,8 @@ export default function Root() {
       <Stack.Screen name="compare" options={{ presentation: 'modal' }} />
       <Stack.Screen name="settings" options={{ presentation: 'modal' }} />
       <Stack.Screen name="updates" options={{ presentation: 'modal' }} />
-      <Stack.Screen name="welcome" options={{ animation: 'fade', gestureEnabled: false }} />
+      <Stack.Screen name="auth" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="join" options={{ presentation: 'modal' }} />
       <Stack.Screen name="pro" options={{ animation: 'fade', gestureEnabled: false }} />
-    </Stack></StoreProvider></AuthProvider></SafeAreaProvider>;
+    </Stack><Launch /></StoreProvider></AuthProvider></SafeAreaProvider>;
 }

@@ -6,6 +6,7 @@ import { api, useLive } from '../../lib/live';
 import { fromApi } from '../../lib/movers';
 import { call, getSession } from '../../lib/api';
 import type { ArtName } from '../../ui/art';
+import { safetyMenu } from '../../lib/report';
 import { Art, back, Btn, Dock, Empty, H, Round, Segments, T, Top } from '../../ui/kit';
 import { ErrorLine, Field, niceDate, ReviewCard, StatusChip } from '../../ui/form';
 import { C } from '../../ui/theme';
@@ -29,7 +30,7 @@ export default function JobScreen() {
   const send = () => act(() => api.offer(j.id, kind === 'Hourly' ? { pricing: 'hourly', rate: r, hours, window: win, message: msg } : { pricing: 'fixed', total: t, window: win, message: msg }));
   const decline = () => Platform.OS === 'web' ? act(() => api.decline(j.id)) : Alert.alert('Decline this request?', 'The customer is told you are not available.', [{ text: 'Keep it', style: 'cancel' }, { text: 'Decline', style: 'destructive', onPress: () => act(() => api.decline(j.id)) }]);
   const Row = ({ k, v }: { k: string; v?: string | null }) => v ? <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 16, paddingVertical: 11, borderBottomWidth: 1, borderColor: C.line }}><T color={C.mut}>{k}</T><T bold style={{ flex: 1, textAlign: 'right' }}>{v}</T></View> : null;
-  return <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: '#fff' }}><Top /><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingTop: 10, paddingBottom: 30 }}>
+  return <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: '#fff' }}><Top right={<Round icon="more" label="Report this customer" onPress={() => safetyMenu({ kind: 'customer', targetId: j.id, name: j.customer_name.split(' ')[0] })} />} /><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingTop: 10, paddingBottom: 30 }}>
     <StatusChip status={j.status} mover /><H size={32} style={{ marginTop: 8 }}>{j.status === 'booked' ? j.customer_name : j.customer_name.split(' ')[0]}, {niceDate(j.move_date)}</H>
     <View style={{ marginTop: 12 }}><Row k="From" v={j.pickup_address} /><Row k="To" v={j.dropoff_address} /><Row k="Wants arrival" v={j.preferred_time} /><Row k="Size" v={n ? `${n} items, ${measure(j.items!).pct}% of a 16 ft truck` : j.home_size} /></View>
     {!!j.notes && <View style={{ backgroundColor: C.fill, borderRadius: 16, padding: 14, marginTop: 14 }}><T>{j.notes}</T></View>}

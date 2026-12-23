@@ -64,7 +64,7 @@ export function fromApi(r: Rec): Mover {
 export async function searchMovers(place: string): Promise<Mover[]> {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 45000); // the server can take a while to wake up
   try {
-    const res = await fetch(`${API}/api/movers?query=${encodeURIComponent(place)}`, { signal: ctl.signal });
+    const res = await fetch(`${API}/api/movers?listed=1&${place.trim() ? 'query=' + encodeURIComponent(place.trim()) : 'all=1'}`, { signal: ctl.signal });
     if (!res.ok) throw new Error('search failed');
     return ((await res.json()).records ?? []).map(fromApi);
   } finally { clearTimeout(t); }

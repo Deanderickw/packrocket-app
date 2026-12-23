@@ -5,14 +5,15 @@ import { searchMovers } from './movers';
 import { SAMPLE } from './sample';
 import type { Mover, Move } from './types';
 
-const KEY = 'packrocket.v1';
-const fresh = (): Move => ({ name: '', phone: '', from: '', fromNote: '', to: '', toNote: '', date: upcomingDays()[18], window: '8 to 10 AM', note: '', items: {}, status: 'plan', moverId: null, offer: null, messages: [], done: [] });
-const demoMove = (): Move => ({ ...fresh(), from: '1422 E Susquehanna Ave', fromNote: 'Fishtown, third floor', to: '1910 S Chadwick St', toNote: 'Point Breeze, ground floor', items: { bed: 1, dresser: 1, desk: 1, bike: 1, box: 21 } });
+// Everything a guest plans stays on the phone, so closing the app loses nothing.
+const KEY = 'packrocket.v2';
+const fresh = (): Move => ({ name: '', phone: '', from: '', fromNote: '', to: '', toNote: '', date: '', window: '8 to 10 AM', note: '', items: {}, status: 'plan', moverId: null, offer: null, messages: [], done: [] });
+const demoMove = (): Move => ({ ...fresh(), date: upcomingDays()[18], from: '1422 E Susquehanna Ave', fromNote: 'Fishtown, third floor', to: '1910 S Chadwick St', toNote: 'Point Breeze, ground floor', items: { bed: 1, dresser: 1, desk: 1, bike: 1, box: 21 } });
 
-type Saved = { demo: boolean; place: string; move: Move; kept: string[] };
+type Saved = { demo: boolean; place: string; move: Move; kept: string[]; blocked: string[] };
 type Store = Saved & {
   ready: boolean; movers: Mover[]; loading: boolean; failed: boolean;
-  setDemo: (d: boolean) => void; search: (p: string) => void; retry: () => void;
+  setDemo: (d: boolean) => void; search: (p: string) => void; retry: () => void; block: (id: string) => void; unblockAll: () => void;
   edit: (m: Partial<Move>) => void; setItem: (id: string, q: number) => void; keep: (id: string) => boolean;
   send: (moverId: string) => void; decline: () => void; book: () => void; cancel: () => void; say: (t: string) => void;
   mover: (id?: string | null) => Mover | undefined;
@@ -21,13 +22,13 @@ const Ctx = createContext<Store | null>(null);
 export const useStore = () => { const s = useContext(Ctx); if (!s) throw new Error('StoreProvider is missing'); return s; };
 
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const [s, set] = useState<Saved>({ demo: true, place: 'Philadelphia, PA', move: demoMove(), kept: [] });
+  const [s, set] = useState<Saved>({ demo: false, place: '', move: fresh(), kept: [], blocked: [] });
   const [ready, setReady] = useState(false), [live, setLive] = useState<Mover[]>([]), [loading, setLoading] = useState(false), [failed, setFailed] = useState(false);
   const run = useRef(0), timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const later = (f: () => void, ms: number) => { timers.current.push(setTimeout(f, ms)); };
 
   useEffect(() => {
-    AsyncStorage.getItem(KEY).then((v) => { if (v) { const p = JSON.parse(v) as Saved; if (p.move.status === 'sent' && p.demo) p.move = { ...p.move, status: 'plan', moverId: null }; set(p); } }).catch(() => {}).finally(() => setReady(true));
+    AsyncStorage.getItem(KEY).then((v) => { if (v) { const p = JSON.parse(v) as Saved; if (p.move.status === 'sent' && p.demo) p.move = { ...p.move, status: 'plan', moverId: null }; set({ ...p, blocked: p.blocked ?? [] }); } }).catch(() => {}).finally(() => setReady(true));
     const t = timers.current; return () => t.forEach(clearTimeout);
   }, []);
   useEffect(() => { if (ready) AsyncStorage.setItem(KEY, JSON.stringify(s)).catch(() => {}); }, [s, ready]);
@@ -39,7 +40,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
   useEffect(() => { if (ready && !s.demo) load(s.place); }, [ready, s.demo, s.place, load]);
 
-  const movers = s.demo ? SAMPLE : live;
+  const movers = (s.demo ? SAMPLE : live).filter((m) => !s.blocked.includes(m.id));
   const value = useMemo<Store>(() => {
     const move = (f: (m: Move) => Partial<Move>) => set((p) => ({ ...p, move: { ...p.move, ...f(p.move) } }));
     const msg = (text: string, mine = false) => ({ id: `${Date.now()}-${Math.random()}`, mine, text });
@@ -47,6 +48,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       ...s, ready, movers, loading, failed,
       setDemo: (demo) => set((p) => p.demo === demo ? p : ({ ...p, demo, kept: [], move: demo ? demoMove() : { ...fresh(), items: p.move.status === 'plan' ? p.move.items : {} } })),
       search: (place) => set((p) => ({ ...p, place })), retry: () => load(s.place),
+      block: (id) => set((p) => ({ ...p, blocked: [...new Set([...p.blocked, id])], kept: p.kept.filter((x) => x !== id) })),
+      unblockAll: () => set((p) => ({ ...p, blocked: [] })),
       edit: (m) => move(() => m),
       setItem: (id, q) => move((m) => ({ items: { ...m.items, [id]: Math.max(0, q) } })),
       keep: (id) => { if (s.kept.includes(id)) { set((p) => ({ ...p, kept: p.kept.filter((x) => x !== id) })); return true; } if (s.kept.length > 2) return false; set((p) => ({ ...p, kept: [...p.kept, id] })); return true; },

@@ -23,6 +23,10 @@ export const ICONS = {
  "scan": "<path d=\"M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 9.500h8V15H8z\"/>",
  "deck": "<path d=\"M5 7h11v14H5zM9 3.500h10.500V17\"/>",
  "truck": "<path d=\"M2 6h12v11H2zM14 10h4.500l3.500 4v3h-8\"/><circle cx=\"7\" cy=\"18\" r=\"2\" fill=\"#fff\"/><circle cx=\"17.500\" cy=\"18\" r=\"2\" fill=\"#fff\"/>",
+ "box": "<path d=\"M3.500 8.500L12 4.500l8.500 4v9L12 21.500l-8.500-4z\"/><path d=\"M3.500 8.500L12 12.500l8.500-4M12 12.500v9\"/><path d=\"M7.800 6.500l8.500 4v3\"/>",
+ "flag": "<path d=\"M5 21V4M5 4h11l-2 4 2 4H5\"/>",
+ "swap": "<path d=\"M7 4L3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7\"/>",
+ "more": "<circle cx=\"5\" cy=\"12\" r=\"1.600\" fill=\"currentColor\"/><circle cx=\"12\" cy=\"12\" r=\"1.600\" fill=\"currentColor\"/><circle cx=\"19\" cy=\"12\" r=\"1.600\" fill=\"currentColor\"/>",
  "user": "<circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4 21c1-5 4-7 8-7s7 2 8 7\"/>"
 } as const;
 export type IconName = keyof typeof ICONS;

@@ -31,7 +31,7 @@ export function estimate(m: Mover, items: Record<string, number>) {
 }
 const D = (s: string) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 export const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-export const shortDate = (s: string) => D(s).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-export const longDate = (s: string) => D(s).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
-export const daysUntil = (s: string) => { const n = new Date(); return Math.round((D(s).getTime() - new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime()) / 864e5); };
+export const shortDate = (s: string) => !s ? 'Date not set' : D(s).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+export const longDate = (s: string) => !s ? 'Date not set' : D(s).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+export const daysUntil = (s: string) => { if (!s) return NaN; const n = new Date(); return Math.round((D(s).getTime() - new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime()) / 864e5); };
 export const upcomingDays = (n = 28) => Array.from({ length: n }, (_, i) => { const d = new Date(); d.setDate(d.getDate() + i + 2); return iso(d); });
