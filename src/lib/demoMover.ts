@@ -1,3 +1,4 @@
+import type { AreaEdit } from './serviceArea';
 // "Look around as a mover": answers the mover screens' server calls on the phone,
 // with sample customers. Nothing leaves the device.
 import { upcomingDays } from './load';
@@ -24,6 +25,7 @@ function fresh() {
   ];
   return {
     jobs, photos: [] as string[],
+    area: { towns: [{ name: 'Philadelphia', state: 'PA', lat: 39.9526, lng: -75.1652 }, { name: 'Camden', state: 'NJ', lat: 39.9259, lng: -75.1196 }], moveTypes: { local: true, longDistance: false, interstate: true } } as AreaEdit,
     listing: { Name: 'Otter & Sons (sample)', City: 'Philadelphia', State: 'PA', 'Pricing Type': 'hourly', 'Hourly Rate': 128, 'Starting price': 0, 'Crew Size': 2, Insurance: 'insured', 'Truck Color': '#F2B632', Logo: [] as { url: string }[], 'Hero Photo': [] as { url: string }[], 'Truck Font': 'slab', 'Truck Line 1': 'Otter', 'Truck Line 2': '& Sons', Description: 'Two movers, one truck, and a lot of blankets.', Services: ['Apartments', 'Tight stairs', 'Packing'] } as Record<string, any>,
   };
 }
@@ -56,6 +58,10 @@ export async function demoCall(path: string, opts: { body?: any; form?: any }): 
   if (path === '/api/upload-gallery-photo') { const u = photoUri(opts.form); if (u && S.photos.length < 5) S.photos.push(u); return { ok: true, gallery: S.photos }; }
   if (path === '/api/upload-logo') { const u = photoUri(opts.form); if (u) S.listing.Logo = [{ url: u }]; return { ok: true, url: u }; }
   if (path === '/api/delete-gallery-photo') { S.photos = S.photos.filter((u) => u !== b.url); return { ok: true, gallery: S.photos }; }
+  if (path === '/api/mover/service-areas') {
+    if (opts.body) { S.area = { towns: b.towns, moveTypes: b.moveTypes }; return { ok: true, saved: b.towns.length, moverId: 'demo' }; }
+    return { ok: true, ...S.area };
+  }
   if (path === '/api/mover/delete-account') { resetDemoMover(); return { ok: true }; }
   if (!job) throw err('That request is gone.');
   if (m![2] === 'messages') {

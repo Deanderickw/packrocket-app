@@ -104,6 +104,9 @@ export default function Listing() {
       <Choice title="We're insured" sub="Your profile says: Mover is insured." on={f.insurance === 'insured'} onPress={() => set('insurance', 'insured')} />
       <Choice title="We'll show it when we arrive" sub="Your profile says: Mover will show insurance upon arrival." on={f.insurance === 'on_request'} onPress={() => set('insurance', 'on_request')} />
       <Choice title="Don't show anything" on={!f.insurance || f.insurance === 'none'} onPress={() => set('insurance', 'none')} />
+      <H style={{ marginTop: 8 }}>Service areas</H>
+      <T color={C.mut}>The cities you serve and the kinds of moves you take. Customers see them on your profile map.</T>
+      <Btn kind="outline" title="Edit service areas" onPress={() => router.push('/edit-service-areas')} />
       <H style={{ marginTop: 8 }}>About you</H>
       <Field label="Description" value={f.description} onChange={(v) => set('description', v)} lines={4} placeholder="Who you are and what you're good at" />
       <Field label="Services" value={f.services} onChange={(v) => set('services', v)} placeholder="Apartments, Packing, Pianos" hint="Separate them with commas." />

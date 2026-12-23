@@ -48,7 +48,8 @@ export default function ServiceAreaScreen() {
             <T style={{ flex: 1 }} bold={t === selected}>{t}</T>
           </Pressable>)}
         </View>)}
-        {area.longDistance && <View style={{ flexDirection: 'row', gap: 12 }}><Icon name="truck" /><View style={{ flex: 1 }}><T bold>Long-distance moves</T><T color={C.mut}>{area.longDistanceNotes.join(', ') || 'This mover also takes out-of-state moves.'}</T></View></View>}
+        {area.moveTypes ? <View style={{ flexDirection: 'row', gap: 12 }}><Icon name="truck" /><View style={{ flex: 1 }}><T bold>Moves they take</T><T color={C.mut}>{[area.moveTypes.local && 'Local', area.moveTypes.longDistance && 'Long-distance', area.moveTypes.interstate && 'State to state'].filter(Boolean).join(', ') || 'Ask this mover'}</T></View></View>
+          : area.longDistance && <View style={{ flexDirection: 'row', gap: 12 }}><Icon name="truck" /><View style={{ flex: 1 }}><T bold>Long-distance moves</T><T color={C.mut}>{area.longDistanceNotes.join(', ') || 'This mover also takes out-of-state moves.'}</T></View></View>}
         <T size={13} color={C.mut}>The map shows each place the mover lists and the area right around it. Ask them to confirm your exact address.</T>
       </ScrollView>}
     </View>}

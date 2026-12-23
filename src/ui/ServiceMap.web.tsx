@@ -30,12 +30,12 @@ function Canvas({ area, view, w, h, selected, onSelect, names }: { area: Service
   </Svg>;
 }
 
-export function ServicePreview({ area, height, onPress }: { area: ServiceArea; height: number; onPress: () => void }) {
+export function ServicePreview({ area, height, onPress }: { area: ServiceArea; height: number; onPress?: () => void }) {
   const [w, setW] = useState(0), start = useMemo(() => fit(coverage(area, placed(area) as Placed[]), area.base ? { latitude: area.base.lat, longitude: area.base.lng } : null), [area]);
   if (!start) return null;
-  return <Pressable accessibilityRole="button" accessibilityLabel="Open the service area map" onPress={onPress} onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)} style={{ height, borderRadius: 14, overflow: 'hidden', borderWidth: 1, borderColor: C.line }}>
+  return <Pressable accessibilityRole={onPress ? "button" : undefined} accessibilityLabel={onPress ? "Open the service area map" : "Map of your service areas"} disabled={!onPress} onPress={onPress} onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)} style={{ height, borderRadius: 14, overflow: 'hidden', borderWidth: 1, borderColor: C.line }}>
     {w > 0 && <Canvas area={area} view={shaped(start, w, height)} w={w} h={height} />}
-    <View pointerEvents="none" style={{ position: 'absolute', right: 10, bottom: 10, backgroundColor: 'rgba(255,255,255,0.94)', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5 }}><T size={13} bold>Tap to explore</T></View>
+    {!!onPress && <View pointerEvents="none" style={{ position: 'absolute', right: 10, bottom: 10, backgroundColor: 'rgba(255,255,255,0.94)', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5 }}><T size={13} bold>Tap to explore</T></View>}
   </Pressable>;
 }
 

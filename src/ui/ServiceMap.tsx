@@ -20,11 +20,11 @@ function useCoverage(area: ServiceArea) {
 const Shapes = ({ shapes }: { shapes: ReturnType<typeof coverage> }) => <>{shapes.map((s, i) => <Polygon key={i} coordinates={s.outer} holes={s.holes} fillColor={FILL} strokeColor={EDGE} strokeWidth={1.25} tappable={false} />)}</>;
 
 // The profile's small map: coverage and dots only, no names. Tapping it opens the full map.
-export function ServicePreview({ area, height, onPress }: { area: ServiceArea; height: number; onPress: () => void }) {
+export function ServicePreview({ area, height, onPress }: { area: ServiceArea; height: number; onPress?: () => void }) {
   const { pts, shapes, region } = useCoverage(area);
   if (!region) return null;
   const solo = !pts.length && !shapes.length && area.base;
-  return <Pressable accessibilityRole="button" accessibilityLabel="Open the service area map" onPress={onPress} style={({ pressed }) => ({ height, borderRadius: 14, overflow: 'hidden', borderWidth: 1, borderColor: C.line, opacity: pressed ? 0.85 : 1 })}>
+  return <Pressable accessibilityRole={onPress ? "button" : undefined} accessibilityLabel={onPress ? "Open the service area map" : "Map of your service areas"} disabled={!onPress} onPress={onPress} style={({ pressed }) => ({ height, borderRadius: 14, overflow: 'hidden', borderWidth: 1, borderColor: C.line, opacity: pressed ? 0.85 : 1 })}>
     <View style={{ flex: 1 }} pointerEvents="none">
       <MapView style={{ flex: 1 }} initialRegion={region} scrollEnabled={false} zoomEnabled={false} rotateEnabled={false} pitchEnabled={false} showsPointsOfInterests={false} toolbarEnabled={false}>
         <Shapes shapes={shapes} />
@@ -32,7 +32,7 @@ export function ServicePreview({ area, height, onPress }: { area: ServiceArea; h
         {solo ? <Marker coordinate={{ latitude: area.base!.lat, longitude: area.base!.lng }} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={false}><Dot /></Marker> : null}
       </MapView>
     </View>
-    <View pointerEvents="none" style={{ position: 'absolute', right: 10, bottom: 10, backgroundColor: 'rgba(255,255,255,0.94)', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5 }}><T size={13} bold>Tap to explore</T></View>
+    {!!onPress && <View pointerEvents="none" style={{ position: 'absolute', right: 10, bottom: 10, backgroundColor: 'rgba(255,255,255,0.94)', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5 }}><T size={13} bold>Tap to explore</T></View>}
   </Pressable>;
 }
 
