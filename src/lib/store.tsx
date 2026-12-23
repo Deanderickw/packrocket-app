@@ -7,8 +7,8 @@ import type { Mover, Move } from './types';
 
 // Everything a guest plans stays on the phone, so closing the app loses nothing.
 const KEY = 'packrocket.v2';
-const fresh = (): Move => ({ name: '', phone: '', from: '', fromNote: '', to: '', toNote: '', date: '', window: '8 to 10 AM', note: '', items: {}, status: 'plan', moverId: null, offer: null, messages: [], done: [] });
-const demoMove = (): Move => ({ ...fresh(), date: upcomingDays()[18], from: '1422 E Susquehanna Ave', fromNote: 'Fishtown, third floor', to: '1910 S Chadwick St', toNote: 'Point Breeze, ground floor', items: { bed: 1, dresser: 1, desk: 1, bike: 1, box: 21 } });
+const fresh = (): Move => ({ name: '', phone: '', from: '', fromNote: '', to: '', toNote: '', fromCity: '', fromState: '', fromZip: '', toCity: '', toState: '', toZip: '', date: '', window: '8 to 10 AM', note: '', items: {}, status: 'plan', moverId: null, offer: null, messages: [], done: [] });
+const demoMove = (): Move => ({ ...fresh(), date: upcomingDays()[18], from: '1422 E Susquehanna Ave', fromNote: 'Fishtown, third floor', fromCity: 'Philadelphia', fromState: 'PA', fromZip: '19125', to: '1910 S Chadwick St', toNote: 'Point Breeze, ground floor', toCity: 'Philadelphia', toState: 'PA', toZip: '19145', items: { bed: 1, dresser: 1, desk: 1, bike: 1, box: 21 } });
 
 type Saved = { demo: boolean; place: string; move: Move; kept: string[]; blocked: string[] };
 type Store = Saved & {

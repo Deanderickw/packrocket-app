@@ -16,6 +16,7 @@ export type MoveStatus = 'plan' | 'sent' | 'offer' | 'booked';
 export type Offer = { moverId: string; pricing: Pricing; rate?: number; total: number; hours?: number; message: string; crew: string; fees: string };
 export type Message = { id: string; mine: boolean; text: string };
 export type Move = {
-  name: string; phone: string; from: string; fromNote: string; to: string; toNote: string; date: string; window: string; note: string;
+  name: string; phone: string; from: string; fromNote: string; to: string; toNote: string;
+  fromCity?: string; fromState?: string; fromZip?: string; toCity?: string; toState?: string; toZip?: string; date: string; window: string; note: string;
   items: Record<string, number>; status: MoveStatus; moverId: string | null; offer: Offer | null; messages: Message[]; done: string[];
 };
