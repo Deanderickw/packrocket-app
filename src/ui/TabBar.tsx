@@ -1,0 +1,76 @@
+import type { BottomTabBarProps } from 'expo-router/tabs';
+import { useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, Animated, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Path } from 'react-native-svg';
+import { Icon, T, tap } from './kit';
+import type { IconName } from './icons';
+import { C } from './theme';
+
+// The bottom bar: a white bar with a curved notch, and a green circle floating in the notch
+// holding the active tab's icon. Both follow the selected tab on springs; the circle lags a touch
+// behind the notch and swells as it lands, which gives the liquid feel.
+const BAR = 62, BALL = 54, DEPTH = 30, HALF = 64; // bar height, circle size, notch depth, half the notch width
+const AnimatedSvg = Animated.createAnimatedComponent(Svg);
+
+// One wide bar drawn once with the notch in its middle, slid sideways so the notch sits under the tab.
+function barPath(w: number) {
+  const c = w, h = BAR + 60; // notch at x = w on a 2w-wide drawing; extra height runs under the home indicator
+  return `M0 0 H${c - HALF} C${c - HALF + 22} 0 ${c - 36} ${DEPTH} ${c} ${DEPTH} C${c + 36} ${DEPTH} ${c + HALF - 22} 0 ${c + HALF} 0 H${2 * w} V${h} H0 Z`;
+}
+function edgePath(w: number) {
+  const c = w;
+  return `M0 0.5 H${c - HALF} C${c - HALF + 22} 0.5 ${c - 36} ${DEPTH + 0.5} ${c} ${DEPTH + 0.5} C${c + 36} ${DEPTH + 0.5} ${c + HALF - 22} 0.5 ${c + HALF} 0.5 H${2 * w}`;
+}
+
+export function TabBar({ state, descriptors, emitter, navigateToTab, icons }: BottomTabBarProps & { icons: Record<string, IconName> }) {
+  const { width } = useWindowDimensions(), { bottom } = useSafeAreaInsets(), n = state.routes.length, slot = width / n;
+  const notch = useRef(new Animated.Value(state.index)).current, ball = useRef(new Animated.Value(state.index)).current, swell = useRef(new Animated.Value(1)).current;
+  const [still, setStill] = useState(false);
+  useEffect(() => { AccessibilityInfo.isReduceMotionEnabled().then(setStill).catch(() => {}); const s = AccessibilityInfo.addEventListener('reduceMotionChanged', setStill); return () => s.remove(); }, []);
+  useEffect(() => {
+    if (still) { notch.setValue(state.index); ball.setValue(state.index); return; }
+    Animated.parallel([
+      Animated.spring(notch, { toValue: state.index, useNativeDriver: true, stiffness: 220, damping: 22, mass: 0.9 }),
+      Animated.spring(ball, { toValue: state.index, useNativeDriver: true, stiffness: 160, damping: 15, mass: 1 }),
+      Animated.sequence([
+        Animated.timing(swell, { toValue: 0.82, duration: 110, useNativeDriver: true }),
+        Animated.spring(swell, { toValue: 1, useNativeDriver: true, stiffness: 260, damping: 11 }),
+      ]),
+    ]).start();
+  }, [state.index, still, notch, ball, swell]);
+
+  const xs = state.routes.map((_, i) => slot * (i + 0.5)), range = state.routes.map((_, i) => i);
+  const notchX = notch.interpolate({ inputRange: range.length > 1 ? range : [0, 1], outputRange: range.length > 1 ? xs.map((x) => x - width) : [xs[0] - width, xs[0] - width] });
+  const ballX = ball.interpolate({ inputRange: range.length > 1 ? range : [0, 1], outputRange: range.length > 1 ? xs.map((x) => x - BALL / 2) : [xs[0] - BALL / 2, xs[0] - BALL / 2] });
+  const active = state.routes[state.index], activeIcon = icons[active.name] ?? 'home';
+
+  return <View style={{ height: BAR + bottom, backgroundColor: 'transparent' }}>
+    <AnimatedSvg width={width * 2} height={BAR + bottom + 2} style={[StyleSheet.absoluteFill, { width: width * 2, transform: [{ translateX: notchX }] }]}>
+      <Path d={barPath(width)} fill="#fff" />
+      <Path d={edgePath(width)} stroke="#000" strokeOpacity={0.05} strokeWidth={6} fill="none" />
+      <Path d={edgePath(width)} stroke="#DCE5DF" strokeWidth={1} fill="none" />
+    </AnimatedSvg>
+    <Animated.View pointerEvents="none" style={[styles.ball, { transform: [{ translateX: ballX }, { scale: swell }] }]}><Icon name={activeIcon} color="#fff" size={24} /></Animated.View>
+    <View style={{ flexDirection: 'row', height: BAR }}>
+      {state.routes.map((route, i) => {
+        const on = i === state.index, { options } = descriptors[route.key], label = String(options.title ?? route.name);
+        const press = () => {
+          const e = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+          if (!on && !e.defaultPrevented) { tap(); navigateToTab(route.key); }
+        };
+        return <Pressable key={route.key} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label} onPress={press} onLongPress={() => emitter.emit({ type: 'tabLongPress', target: route.key })}
+          style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 8 }}>
+          <View style={{ height: 30, justifyContent: 'center', opacity: on ? 0 : 1 }}><Icon name={icons[route.name] ?? 'home'} color={C.mut} size={24} /></View>
+          <T size={12} bold numberOfLines={1} color={on ? C.green : C.mut}>{label}</T>
+        </Pressable>;
+      })}
+    </View>
+  </View>;
+}
+const styles = StyleSheet.create({
+  ball: {
+    position: 'absolute', left: 0, top: -BALL / 2 + 4, width: BALL, height: BALL, borderRadius: BALL, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center',
+    ...Platform.select({ web: { boxShadow: '0 6px 14px rgba(0,133,62,.35)' } as object, default: { shadowColor: C.green, shadowOpacity: 0.35, shadowRadius: 10, shadowOffset: { width: 0, height: 5 }, elevation: 6 } }),
+  },
+});

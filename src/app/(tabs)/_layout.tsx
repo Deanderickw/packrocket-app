@@ -1,21 +1,18 @@
 import { Redirect, Tabs } from 'expo-router';
 import { useAuth } from '../../lib/auth';
-import { View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Icon } from '../../ui/kit';
 import type { IconName } from '../../ui/icons';
-import { C } from '../../ui/theme';
+import { TabBar } from '../../ui/TabBar';
 
-const icon = (name: IconName) => ({ color }: { color: unknown }) => <Icon name={name} color={String(color)} size={26} />;
+const ICONS: Record<string, IconName> = { index: 'home', movers: 'deck', items: 'box', moves: 'truck', inbox: 'chat' };
 export default function TabLayout() {
-  const { bottom } = useSafeAreaInsets(), { ready, session } = useAuth();
+  const { ready, session } = useAuth();
   if (!ready) return null;
   if (session?.role === 'mover') return <Redirect href="/pro" />;
-  return <Tabs screenOptions={{ headerShown: false, tabBarActiveTintColor: C.green, tabBarInactiveTintColor: C.mut, tabBarLabelStyle: { fontSize: 12, fontWeight: '600' }, tabBarStyle: { backgroundColor: '#fff', borderTopColor: '#DCE5DF', height: 62 + bottom, paddingTop: 5 }, tabBarIconStyle: { height: 32 } }}>
-    <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: icon('home') }} />
-    <Tabs.Screen name="movers" options={{ title: 'Movers', tabBarIcon: icon('deck') }} />
-    <Tabs.Screen name="items" options={{ title: 'My stuff', tabBarActiveTintColor: C.ink, tabBarIcon: () => <View style={{ width: 52, height: 32, borderRadius: 12, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center' }}><Icon name="box" color="#fff" size={24} /></View> }} />
-    <Tabs.Screen name="moves" options={{ title: 'Moves', tabBarIcon: icon('truck') }} />
-    <Tabs.Screen name="inbox" options={{ title: 'Messages', tabBarIcon: icon('chat') }} />
+  return <Tabs tabBar={(p) => <TabBar {...p} icons={ICONS} />} screenOptions={{ headerShown: false }}>
+    <Tabs.Screen name="index" options={{ title: 'Home' }} />
+    <Tabs.Screen name="movers" options={{ title: 'Movers' }} />
+    <Tabs.Screen name="items" options={{ title: 'My stuff' }} />
+    <Tabs.Screen name="moves" options={{ title: 'Moves' }} />
+    <Tabs.Screen name="inbox" options={{ title: 'Messages' }} />
   </Tabs>;
 }
