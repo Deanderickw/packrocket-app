@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import { SUPPORT_EMAIL } from '../../lib/links';
-import { ActivityIndicator, Image, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { measure } from '../../lib/load';
 import { api, useLive, type Job } from '../../lib/live';
@@ -33,10 +33,10 @@ function Checklist({ f }: { f: Record<string, any> }) {
   ];
   const done = steps.filter((x) => x[1]).length;
   if (done === steps.length) return null;
-  return <Pressable accessibilityRole="button" onPress={() => router.push('/pro/listing')} style={{ margin: 20, marginBottom: 0, backgroundColor: C.fill, borderRadius: 14, padding: 16, gap: 10 }}>
+  return <Pressable accessibilityRole="button" onPress={() => router.push('/pro/listing')} style={{ margin: 20, marginBottom: 0, backgroundColor: C.fill, borderRadius: 18, padding: 16, gap: 10 }}>
     <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><T bold>Finish your profile</T><T bold color={C.green}>{done} of {steps.length}</T></View>
-    <View style={{ height: 8, borderRadius: 8, backgroundColor: C.line, overflow: 'hidden' }}><View style={{ width: `${(done / steps.length) * 100}%`, height: 8, backgroundColor: C.green }} /></View>
-    {steps.map(([t, ok]) => <View key={t} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><View style={{ width: 22, height: 22, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: ok ? C.green : '#fff', borderWidth: ok ? 0 : 1.5, borderColor: C.border }}>{ok && <Icon name="check" size={13} color="#fff" />}</View><T size={15} color={ok ? C.mut : C.ink} style={{ flex: 1, textDecorationLine: ok ? 'line-through' : 'none' }}>{t}</T></View>)}
+    <View style={{ height: 8, borderRadius: 8, backgroundColor: '#DCE5DF', overflow: 'hidden' }}><View style={{ width: `${(done / steps.length) * 100}%`, height: 8, backgroundColor: C.green }} /></View>
+    {steps.map(([t, ok]) => <View key={t} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><View style={{ width: 22, height: 22, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: ok ? C.green : '#fff', borderWidth: ok ? 0 : 1.5, borderColor: '#BCCBC2' }}>{ok && <Icon name="check" size={13} color="#fff" />}</View><T size={15} color={ok ? C.mut : C.ink} style={{ flex: 1, textDecorationLine: ok ? 'line-through' : 'none' }}>{t}</T></View>)}
     <T size={14} color={C.mut}>Complete profiles get more requests. 3+ photos earn a "real photos" tag.</T>
   </Pressable>;
 }
@@ -53,9 +53,9 @@ export default function Requests() {
     ['Past and closed', jobs.filter((j) => ['declined', 'cancelled', 'completed'].includes(j.status) || (j.status === 'booked' && j.move_date < today))],
   ];
   return <ScrollView style={{ backgroundColor: '#fff' }} refreshControl={<RefreshControl refreshing={false} onRefresh={reload} />} contentContainerStyle={{ paddingBottom: 30 }}>
-    <View style={{ paddingTop: top + 6, paddingHorizontal: 20, paddingBottom: 6 }}><View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 44 }}><Image source={require('../../../assets/logo-dark.png')} accessibilityLabel="PackRocket" style={{ height: 26, width: 104 }} resizeMode="contain" /><View style={{ borderWidth: 1, borderColor: C.border, borderRadius: 99, paddingHorizontal: 10, paddingVertical: 4 }}><T size={13} bold color={C.ink2}>Mover</T></View></View><T color={C.mut} numberOfLines={1} style={{ marginTop: 14 }}>{session?.name || 'Your business'}</T><H size={34}>{groups[0][1].length ? `${groups[0][1].length} new ${groups[0][1].length === 1 ? 'request' : 'requests'}` : 'Requests'}</H></View>
-    {session?.accessToken === DEMO_TOKEN && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.warn, paddingHorizontal: 20, paddingVertical: 12 }}><T size={14} style={{ flex: 1 }}>Sample mode. These customers aren't real, and nothing leaves your phone.</T><T size={14} bold style={{ textDecorationLine: 'underline' }} onPress={async () => { await signOut(); router.replace('/'); }}>Leave</T></View>}
-    {status && status !== 'live' && <View style={{ margin: 20, marginBottom: 0, backgroundColor: status === 'in_review' ? C.warn : C.danger, borderRadius: 14, padding: 16, gap: 4 }}><T bold>{status === 'in_review' ? "We're looking over your profile" : "Your profile isn't listed"}</T><T size={14}>{status === 'in_review' ? 'Usually within a day. Customers can see you once it is approved, and we will email you. Finish your profile in the meantime.' : `Questions? Email ${SUPPORT_EMAIL}.`}</T></View>}
+    <View style={{ backgroundColor: C.green, paddingTop: top + 14, padding: 20 }}><View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}><T color={C.onGreen} numberOfLines={1} style={{ flex: 1 }}>{session?.name || 'Your business'}</T></View><H size={36} color="#fff">{groups[0][1].length ? `${groups[0][1].length} new ${groups[0][1].length === 1 ? 'request' : 'requests'}` : 'Requests'}</H></View>
+    {session?.accessToken === DEMO_TOKEN && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FCF0D2', paddingHorizontal: 20, paddingVertical: 12 }}><T size={14} style={{ flex: 1 }}>Sample mode. These customers aren't real, and nothing leaves your phone.</T><T size={14} bold color={C.green} onPress={async () => { await signOut(); router.replace('/'); }}>Leave</T></View>}
+    {status && status !== 'live' && <View style={{ margin: 20, marginBottom: 0, backgroundColor: status === 'in_review' ? '#FCF0D2' : '#FBE1D9', borderRadius: 18, padding: 16, gap: 4 }}><T bold>{status === 'in_review' ? "We're looking over your profile" : "Your profile isn't listed"}</T><T size={14}>{status === 'in_review' ? 'Usually within a day. Customers can see you once it is approved, and we will email you. Finish your profile in the meantime.' : `Questions? Email ${SUPPORT_EMAIL}.`}</T></View>}
     {fields && <Checklist f={fields} />}
     <View style={{ paddingHorizontal: 20 }}>
       {loading && !data ? <ActivityIndicator color={C.green} style={{ marginTop: 40 }} /> : error && !data ? <T color={C.mut} style={{ marginTop: 24 }}>{error}</T>

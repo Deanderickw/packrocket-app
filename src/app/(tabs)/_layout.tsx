@@ -11,7 +11,7 @@ export default function TabLayout() {
   const { bottom } = useSafeAreaInsets(), { ready, session } = useAuth();
   if (!ready) return null;
   if (session?.role === 'mover') return <Redirect href="/pro" />;
-  return <Tabs screenOptions={{ headerShown: false, tabBarActiveTintColor: C.green, tabBarInactiveTintColor: C.mut, tabBarLabelStyle: { fontSize: 12, fontWeight: '600' }, tabBarStyle: { backgroundColor: '#fff', borderTopColor: C.line, height: 62 + bottom, paddingTop: 5 }, tabBarIconStyle: { height: 32 } }}>
+  return <Tabs screenOptions={{ headerShown: false, tabBarActiveTintColor: C.green, tabBarInactiveTintColor: C.mut, tabBarLabelStyle: { fontSize: 12, fontWeight: '600' }, tabBarStyle: { backgroundColor: '#fff', borderTopColor: '#DCE5DF', height: 62 + bottom, paddingTop: 5 }, tabBarIconStyle: { height: 32 } }}>
     <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: icon('home') }} />
     <Tabs.Screen name="movers" options={{ title: 'Movers', tabBarIcon: icon('deck') }} />
     <Tabs.Screen name="items" options={{ title: 'My stuff', tabBarActiveTintColor: C.ink, tabBarIcon: () => <View style={{ width: 52, height: 32, borderRadius: 12, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center' }}><Icon name="box" color="#fff" size={24} /></View> }} />

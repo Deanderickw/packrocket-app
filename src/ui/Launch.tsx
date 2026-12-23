@@ -32,7 +32,7 @@ export function Launch() {
     Promise.all([AsyncStorage.getItem(SEEN).catch(() => '1'), AccessibilityInfo.isReduceMotionEnabled().catch(() => false)]).then(([seen, still]) => {
       if (!live) return;
       AsyncStorage.setItem(SEEN, '1').catch(() => {});
-      const toHeader = session?.role !== 'mover'; // movers land on their dashboard, which has its own header
+      const toHeader = session?.role !== 'mover'; // movers land on their dashboard, which has no logo in the corner
       const settle = (d: number) => toHeader
         ? Animated.parallel([
             Animated.timing(logoX, { toValue: 16 + HEADER_W / 2 - width / 2, duration: d, easing: inOut, useNativeDriver: true }),
@@ -70,7 +70,6 @@ export function Launch() {
   return <Pressable accessibilityLabel="PackRocket" accessibilityHint="Tap to skip" onPress={skip} style={StyleSheet.absoluteFill}>
     <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: C.green, opacity: bg }]} />
     {truck && <Animated.View pointerEvents="none" style={{ position: 'absolute', left: truckLeft, top: truckTop, width: W, height: H, opacity: truckFade, transform: [{ translateX: truckX }] }}><Art name="truck" w={W} h={H} color={C.night} /></Animated.View>}
-    {/* White logo on green, crossfading to the dark logo as the green gives way to the white home screen. */}
-    {(['../../assets/logo.png', 'dark'] as const).map((k) => <Animated.Image key={k} source={k === 'dark' ? require('../../assets/logo-dark.png') : require('../../assets/logo.png')} resizeMode="contain" style={{ position: 'absolute', left: width / 2 - LOGO_W / 2, top: height / 2 - LOGO_H / 2, width: LOGO_W, height: LOGO_H, opacity: Animated.multiply(logoFade, k === 'dark' ? bg.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) : bg), transform: [{ translateX: logoX }, { translateY: logoY }, { scale: logoS }] }} />)}
+    <Animated.Image source={require('../../assets/logo.png')} resizeMode="contain" style={{ position: 'absolute', left: width / 2 - LOGO_W / 2, top: height / 2 - LOGO_H / 2, width: LOGO_W, height: LOGO_H, opacity: logoFade, transform: [{ translateX: logoX }, { translateY: logoY }, { scale: logoS }] }} />
   </Pressable>;
 }

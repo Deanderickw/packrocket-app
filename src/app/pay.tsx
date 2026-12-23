@@ -26,7 +26,7 @@ export default function Pay() {
   const offer = lead ? r?.offer : move.offer;
   if (lead && !live.data) return null;
   if (!m || !offer) return sealed ? null : <Empty title="Nothing to pay" text="Accept an offer first." action="Go back" onPress={back} />;
-  const Bill = ({ who, why, n, on }: { who: string; why: string; n: string; on?: boolean }) => <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 14, padding: 18, backgroundColor: C.bg, borderWidth: on ? 2 : 1, borderColor: on ? C.green : C.border }}><View style={{ flex: 1 }}><T bold>{who}</T><T size={15} color={C.mut}>{why}</T></View><H size={34}>{n}</H></View>;
+  const Bill = ({ who, why, n, on }: { who: string; why: string; n: string; on?: boolean }) => <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 20, padding: 18, backgroundColor: on ? C.mint : '#fff', borderWidth: 1, borderColor: on ? C.mint : '#CBD7D0' }}><View style={{ flex: 1 }}><T bold>{who}</T><T size={15} color={C.mut}>{why}</T></View><H size={34}>{n}</H></View>;
   return <View style={{ flex: 1, backgroundColor: '#fff' }}><Top /><ScrollView scrollEnabled={false} contentContainerStyle={{ padding: 20, paddingTop: 10, gap: 10 }}><H size={32} style={{ marginBottom: 12 }}>Two payments, no surprises</H>
     <Bill on who="Now, booking fee" why="Confirms your mover and holds your date" n={FEE} /><Bill who={`Move day, to ${m.name}`} why={offer.pricing === 'hourly' ? `Estimate. Final bill is hours worked at ${money(offer.rate ?? 0)} an hour` : 'Fixed, agreed up front'} n={money(offer.total)} />
     <H style={{ textAlign: 'center', marginTop: 34 }}>{sealed ? "Sealed. You're booked." : `Pull the tape across to pay ${FEE}`}</H>

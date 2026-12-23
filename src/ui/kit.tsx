@@ -7,7 +7,7 @@ import Svg, { Image as SvgImage, Rect, SvgXml, Text as SvgText } from 'react-nat
 import type { Mover } from '../lib/types';
 import { ART, LOAD_LAYERS, type ArtName } from './art';
 import { ICONS, type IconName } from './icons';
-import { C, F, R } from './theme';
+import { C, F } from './theme';
 
 export const tap = () => { if (Platform.OS !== 'web') Haptics.selectionAsync().catch(() => {}); };
 
@@ -49,11 +49,10 @@ type P = TextProps & { size?: number; color?: string; bold?: boolean; style?: St
 export const T = ({ size = 16, color = C.ink, bold, style, ...p }: P) => <Text {...p} style={[{ fontSize: size, lineHeight: Math.round(size * 1.36), color, fontWeight: bold ? '600' : '400' }, style]} />;
 export const H = ({ size = 22, color = C.ink, style, ...p }: P) => <Text accessibilityRole="header" {...p} style={[{ fontFamily: F.h7, fontSize: size, lineHeight: Math.round(size * 1.08), color, letterSpacing: size > 28 ? -0.5 : 0 }, style]} />;
 
-// Green is the one primary action on a screen. Everything else is soft (gray), outline or dark.
 export function Btn({ title, onPress, kind = 'main', style, disabled }: { title: string; onPress: () => void; kind?: 'main' | 'soft' | 'outline' | 'white' | 'night' | 'danger'; style?: StyleProp<ViewStyle>; disabled?: boolean }) {
-  const [bg, fg, down] = { main: [C.green, '#fff', C.greenDown], soft: [C.fill, C.ink, C.line], outline: [C.bg, C.ink, C.fill], white: [C.bg, C.ink, C.fill], night: [C.night, '#fff', C.night2], danger: [C.red, '#fff', C.red] }[kind];
+  const [bg, fg] = { main: [C.green, '#fff'], soft: ['#E6EEE9', C.ink], outline: ['#fff', C.ink], white: ['#fff', C.ink], night: [C.night2, '#fff'], danger: [C.red, '#fff'] }[kind];
   return <Pressable accessibilityRole="button" accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={() => { tap(); onPress(); }}
-    style={({ pressed }) => [{ height: 52, borderRadius: R.m, backgroundColor: pressed && !disabled ? down : bg, borderWidth: kind === 'outline' ? 1 : 0, borderColor: C.border, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16, opacity: disabled ? 0.4 : 1 }, style]}>
+    style={({ pressed }) => [{ height: 54, borderRadius: 16, backgroundColor: bg, borderWidth: kind === 'outline' ? 1 : 0, borderColor: C.border, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14, opacity: disabled ? 0.45 : pressed ? 0.82 : 1 }, style]}>
     <T size={17} color={fg} bold numberOfLines={1}>{title}</T></Pressable>;
 }
 export function Round({ icon, label, onPress, bg = C.fill, color = C.ink, size = 44 }: { icon: IconName; label: string; onPress: () => void; bg?: string; color?: string; size?: number }) {
@@ -71,7 +70,7 @@ export const Dock = ({ children }: { children: ReactNode }) => {
 export function Segments<X extends string>({ options, value, onChange }: { options: readonly X[]; value: X; onChange: (x: X) => void }) {
   return <View accessibilityRole="tablist" style={{ flexDirection: 'row', backgroundColor: C.fill, borderRadius: 12, padding: 3 }}>{options.map((o) => <Pressable key={o} accessibilityRole="tab" accessibilityState={{ selected: o === value }} onPress={() => { tap(); onChange(o); }} style={{ flex: 1, height: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: o === value ? '#fff' : 'transparent' }}><T size={15} bold>{o}</T></Pressable>)}</View>;
 }
-export const Stars = ({ m, size = 16 }: { m: Mover; size?: number }) => <View style={{ flexDirection: 'row', gap: 3, alignItems: 'center' }}><Icon name="star" size={size - 2} color={m.rating ? '#E8A317' : C.faint} /><T size={size} bold color={m.rating ? C.ink : C.mut}>{m.rating ? m.rating.toFixed(1) : 'New'}</T></View>;
+export const Stars = ({ m, size = 16 }: { m: Mover; size?: number }) => <View style={{ flexDirection: 'row', gap: 3, alignItems: 'center' }}><Icon name="star" size={size - 2} color={m.rating ? C.ink : '#9DB0A4'} /><T size={size} bold color={m.rating ? C.ink : C.mut}>{m.rating ? m.rating.toFixed(1) : 'New'}</T></View>;
 export const Thumb = ({ m, w = 116, h = 84 }: { m: Mover; w?: number; h?: number }) => <View style={{ width: w, height: h, borderRadius: w > 150 ? 18 : 14, backgroundColor: m.tint, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}><Truck m={m} w={w * 0.9} /></View>;
-export const Photo = ({ uri, w, h }: { uri: string; w: number; h: number }) => <Image source={{ uri }} accessibilityLabel="Photo from this mover" style={{ width: w, height: h, borderRadius: 14, backgroundColor: C.fill }} />;
+export const Photo = ({ uri, w, h }: { uri: string; w: number; h: number }) => <Image source={{ uri }} accessibilityLabel="Photo from this mover" style={{ width: w, height: h, borderRadius: 18, backgroundColor: C.fill }} />;
 export const Empty = ({ title, text, action, onPress }: { title: string; text: string; action?: string; onPress?: () => void }) => <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 10 }}><Art name="it-box" w={88} h={70} /><H style={{ textAlign: 'center' }}>{title}</H><T color={C.mut} style={{ textAlign: 'center', maxWidth: 280 }}>{text}</T>{action && onPress && <Btn kind="soft" title={action} onPress={onPress} style={{ marginTop: 8, paddingHorizontal: 26 }} />}</View>;
