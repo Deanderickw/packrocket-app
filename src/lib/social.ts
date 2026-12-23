@@ -4,7 +4,7 @@ import * as AppleAuthentication from 'expo-apple-authentication';
 import * as AuthSession from 'expo-auth-session';
 import * as WebBrowser from 'expo-web-browser';
 import { Platform } from 'react-native';
-import { API, ApiError } from './api';
+import { API, ApiError, friendly } from './api';
 
 // Public project address and publishable key. They only allow what the
 // database rules allow; secret keys stay on the server.
@@ -55,8 +55,10 @@ export const providerSignIn = (p: Provider) => (p === 'apple' ? apple() : google
 
 // Tells the PackRocket server who signed in, so it can find or make the account.
 export async function linkAccount(t: Tokens, body: Record<string, unknown>) {
-  const res = await fetch(API + '/api/session/social', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + t.accessToken }, body: JSON.stringify({ fullName: t.name, ...body }) });
+  let res: Response;
+  try { res = await fetch(API + '/api/session/social', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + t.accessToken }, body: JSON.stringify({ fullName: t.name, ...body }) }); }
+  catch { throw new ApiError("Can't reach PackRocket. Check your connection and try again.", 0); }
   const j = await res.json().catch(() => ({}));
-  if (!res.ok || j.ok === false) throw new ApiError(j.error || 'Something went wrong. Please try again.', res.status, j.code);
+  if (!res.ok || j.ok === false) throw new ApiError(friendly(res.status, j), res.status, j.code);
   return j as { role: 'customer' | 'mover'; email: string; name: string; needsDetails?: boolean };
 }

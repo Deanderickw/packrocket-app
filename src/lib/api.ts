@@ -25,6 +25,21 @@ export async function setSession(s: Session | null) {
 
 export class ApiError extends Error { constructor(message: string, public status: number, public code?: string) { super(message); } }
 
+// Turns a failed server reply into a message a person can act on. The status is kept in the
+// message's tail so a screenshot tells us what actually failed.
+export function friendly(status: number, j: any, path = ''): string {
+  if (j?.error && status < 500 && status !== 404) {
+    if (path === '/api/login' && /incorrect|invalid/i.test(j.error))
+      return 'That email and password don’t match. If you joined with Apple or Google, use that button instead.';
+    return j.error;
+  }
+  if (status === 404) return `PackRocket couldn’t finish signing you in. The server is missing a step it needs. Please try again later. (Code 404)`;
+  if (status === 429) return 'Too many tries. Wait a minute, then try again.';
+  if (status === 502 || status === 503 || status === 504) return 'PackRocket is starting up. Give it a minute, then try again.';
+  if (status >= 500) return `PackRocket hit a problem on our end. Please try again in a minute. (Code ${status})`;
+  return `Something didn’t work. Please try again. (Code ${status})`;
+}
+
 async function refresh() {
   const s = current;
   if (!s?.refreshToken) return false;
@@ -60,6 +75,6 @@ export async function call<T = any>(path: string, opts: Opts = {}, retried = fal
     if (!retried && await refresh()) return call<T>(path, opts, true);
     await setSession(null);
   }
-  if (!res.ok || j.ok === false) throw new ApiError(j.error || 'Something went wrong. Try again.', res.status, j.code);
+  if (!res.ok || j.ok === false) throw new ApiError(friendly(res.status, j, path), res.status, j.code);
   return j as T;
 }

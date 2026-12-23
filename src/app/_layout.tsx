@@ -26,7 +26,7 @@ export default function Root() {
       <Stack.Screen name="compare" options={{ presentation: 'modal' }} />
       <Stack.Screen name="settings" options={{ presentation: 'modal' }} />
       <Stack.Screen name="updates" options={{ presentation: 'modal' }} />
-      <Stack.Screen name="service-area/[id]" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="service-area/[id]" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
       <Stack.Screen name="reviews/[id]" options={{ presentation: 'modal' }} />
       <Stack.Screen name="auth" options={{ presentation: 'modal' }} />
       <Stack.Screen name="join" options={{ presentation: 'modal' }} />

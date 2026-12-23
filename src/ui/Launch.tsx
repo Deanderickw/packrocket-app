@@ -15,7 +15,8 @@ import { C } from './theme';
 // First launch takes about 1.7s; later launches run quicker (about 1.1s). Reduce Motion: a short fade.
 const SEEN = 'packrocket.launched';
 const LOGO_W = 236, LOGO_H = 59, HEADER_W = 112, HEADER_H = 28; // home draws the logo 112 x 28 at (16, top + 6 + 8)
-const out = Easing.bezier(0.22, 1, 0.36, 1), inOut = Easing.bezier(0.65, 0, 0.35, 1);
+// The truck's roll-in is longer, so it eases in on a gentler curve that keeps moving until it parks.
+const out = Easing.bezier(0.22, 1, 0.36, 1), rollIn = Easing.bezier(0.33, 1, 0.68, 1), inOut = Easing.bezier(0.65, 0, 0.35, 1);
 
 export function Launch() {
   const { ready, session } = useAuth(), { width, height } = useWindowDimensions(), { top } = useSafeAreaInsets();
@@ -45,7 +46,7 @@ export function Launch() {
         anim.current.start(() => live && finish());
         return;
       }
-      const roll = seen ? 450 : 650, hold = seen ? 150 : 320, fly = seen ? 480 : 560;
+      const roll = seen ? 1450 : 1650, hold = seen ? 150 : 320, fly = seen ? 480 : 560;
       // The logo flies from the truck to the corner. The green fades out underneath it as it goes.
       const lift = toHeader
         ? Animated.parallel([
@@ -61,7 +62,7 @@ export function Launch() {
             Animated.timing(bg, { toValue: 0, duration: fly, useNativeDriver: true }),
           ]);
       anim.current = Animated.sequence([
-        Animated.timing(truckX, { toValue: 0, duration: roll, easing: out, useNativeDriver: true }),
+        Animated.timing(truckX, { toValue: 0, duration: roll, easing: rollIn, useNativeDriver: true }),
         Animated.delay(hold),
         lift,
       ]);
