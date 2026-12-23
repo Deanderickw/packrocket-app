@@ -44,6 +44,12 @@
       ],
       "expo-web-browser",
       "expo-apple-authentication"
-    ]
+    ],
+    "owner": "deanderickw",
+    "extra": {
+      "eas": {
+        "projectId": "6fd4d2d8-7a0e-4779-a89a-b68527a35942"
+      }
+    }
   }
 }
