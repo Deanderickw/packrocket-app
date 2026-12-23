@@ -28,6 +28,7 @@ export default function Root() {
       <Stack.Screen name="updates" options={{ presentation: 'modal' }} />
       <Stack.Screen name="service-area/[id]" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
       <Stack.Screen name="reviews/[id]" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="place" options={{ presentation: 'modal' }} />
       <Stack.Screen name="auth" options={{ presentation: 'modal' }} />
       <Stack.Screen name="join" options={{ presentation: 'modal' }} />
       <Stack.Screen name="pro" options={{ animation: 'fade', gestureEnabled: false }} />

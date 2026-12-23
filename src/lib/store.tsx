@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useAuth } from './auth';
 import { estimate, upcomingDays } from './load';
 import { searchMovers } from './movers';
 import { SAMPLE } from './sample';
@@ -14,7 +15,7 @@ type Saved = { demo: boolean; place: string; move: Move; kept: string[]; blocked
 type Store = Saved & {
   ready: boolean; movers: Mover[]; loading: boolean; failed: boolean;
   setDemo: (d: boolean) => void; search: (p: string) => void; retry: () => void; block: (id: string) => void; unblockAll: () => void;
-  edit: (m: Partial<Move>) => void; setItem: (id: string, q: number) => void; keep: (id: string) => boolean;
+  edit: (m: Partial<Move>) => void; clearMove: () => void; setItem: (id: string, q: number) => void; keep: (id: string) => boolean;
   send: (moverId: string) => void; decline: () => void; book: () => void; cancel: () => void; say: (t: string) => void;
   mover: (id?: string | null) => Mover | undefined;
 };
@@ -40,6 +41,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
   useEffect(() => { if (ready && !s.demo) load(s.place); }, [ready, s.demo, s.place, load]);
 
+  // Signing out clears this phone's move, shortlist and search, so the next person starts fresh.
+  // A guest who signs in keeps what they planned (nothing is cleared on sign-in).
+  const { ready: authReady, session } = useAuth(), was = useRef<string | null | undefined>(undefined), signedIn = session?.email ?? null;
+  useEffect(() => {
+    if (!authReady || !ready) return;
+    if (was.current && !signedIn) set((p) => ({ ...p, move: fresh(), place: '', kept: [], blocked: [] }));
+    was.current = signedIn;
+  }, [authReady, ready, signedIn]);
   const movers = (s.demo ? SAMPLE : live).filter((m) => !s.blocked.includes(m.id));
   const value = useMemo<Store>(() => {
     const move = (f: (m: Move) => Partial<Move>) => set((p) => ({ ...p, move: { ...p.move, ...f(p.move) } }));
@@ -51,6 +60,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       block: (id) => set((p) => ({ ...p, blocked: [...new Set([...p.blocked, id])], kept: p.kept.filter((x) => x !== id) })),
       unblockAll: () => set((p) => ({ ...p, blocked: [] })),
       edit: (m) => move(() => m),
+      clearMove: () => set((p) => ({ ...p, move: p.demo ? demoMove() : fresh(), place: '' })),
       setItem: (id, q) => move((m) => ({ items: { ...m.items, [id]: Math.max(0, q) } })),
       keep: (id) => { if (s.kept.includes(id)) { set((p) => ({ ...p, kept: p.kept.filter((x) => x !== id) })); return true; } if (s.kept.length > 2) return false; set((p) => ({ ...p, kept: [...p.kept, id] })); return true; },
       // Sending, booking and chat run on the phone in demo mode. They stay off for real movers until the secure backend is in place.

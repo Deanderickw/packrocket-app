@@ -69,7 +69,7 @@ export default function Listing() {
     setBusy('');
   };
   const removePhoto = (url: string) => Alert.alert('Remove this photo?', undefined, [{ text: 'Keep', style: 'cancel' }, { text: 'Remove', style: 'destructive', onPress: async () => { try { const r = await call('/api/delete-gallery-photo', { body: { email, url } }); setPhotos(r.gallery ?? photos.filter((p) => p !== url)); } catch (e: any) { setErr(e.message); } } }]);
-  const del = () => Alert.alert('Delete your mover account?', 'Your profile comes off PackRocket and you are signed out. This cannot be undone.', [{ text: 'Keep my account', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: async () => { try { await a.deleteAccount(); router.replace('/welcome'); } catch (e: any) { setErr(e.message); } } }]);
+  const del = () => Alert.alert('Delete your mover account?', 'Your profile comes off PackRocket and you are signed out. This cannot be undone.', [{ text: 'Keep my account', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: async () => { try { await a.deleteAccount(); router.dismissAll(); router.replace('/'); } catch (e: any) { setErr(e.message); } } }]);
   if (!f) return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: '#fff' }}>{err ? <ErrorLine text={err} /> : <ActivityIndicator color={C.green} />}</View>;
   const truck = paint(id || email, name, f.color, { font: f.side === 'logo' ? 'logo' : f.letters, line1: f.line1, line2: f.line2, logo: f.logo });
   return <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: '#fff' }}><ScrollView keyboardShouldPersistTaps="handled" stickyHeaderIndices={[1]} contentContainerStyle={{ paddingBottom: 40 }}>
@@ -114,7 +114,7 @@ export default function Listing() {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>{photos.map((u) => <Pressable key={u} accessibilityRole="button" accessibilityLabel="Remove photo" onLongPress={() => removePhoto(u)} onPress={() => removePhoto(u)}><Image source={{ uri: u }} style={{ width: 106, height: 80, borderRadius: 12, backgroundColor: C.fill }} /></Pressable>)}
         {photos.length < 5 && <Pressable accessibilityRole="button" onPress={addPhoto} disabled={!!busy} style={{ width: 106, height: 80, borderRadius: 12, borderWidth: 2, borderStyle: 'dashed', borderColor: '#A9BBB0', alignItems: 'center', justifyContent: 'center' }}>{busy === 'photo' ? <ActivityIndicator color={C.green} /> : <><Icon name="plus" /><T size={13} bold>Add photo</T></>}</Pressable>}</View>
       <T size={14} color={C.mut}>Up to 5. Tap a photo to remove it.</T>
-      <View style={{ gap: 10, marginTop: 20 }}><Btn kind="soft" title="Safety and trust" onPress={() => router.push('/safety')} /><Btn kind="soft" title={a.session?.accessToken === DEMO_TOKEN ? 'Leave the sample' : 'Sign out'} onPress={() => { a.signOut(); router.replace('/welcome'); }} /></View>
+      <View style={{ gap: 10, marginTop: 20 }}><Btn kind="soft" title="Safety and trust" onPress={() => router.push('/safety')} /><Btn kind="soft" title={a.session?.accessToken === DEMO_TOKEN ? 'Leave the sample' : 'Sign out'} onPress={() => { a.signOut(); router.dismissAll(); router.replace('/'); }} /></View>
       <Pressable accessibilityRole="button" onPress={del} style={{ height: 44, justifyContent: 'center' }}><T bold color={C.red} style={{ textAlign: 'center' }}>Delete my account</T></Pressable>
     </View></ScrollView></KeyboardAvoidingView>;
 }

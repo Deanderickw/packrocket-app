@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Linking, Platform, Pressable, ScrollView, Switch, TextInput, View } from 'react-native';
+import { Alert, Linking, Platform, Pressable, ScrollView, Switch, View } from 'react-native';
 import { useAuth } from '../lib/auth';
 import { PRIVACY_URL, SUPPORT_EMAIL, TERMS_URL } from '../lib/links';
 import { useStore } from '../lib/store';
@@ -10,7 +10,7 @@ import { C } from '../ui/theme';
 
 const Link = ({ title, onPress }: { title: string; onPress: () => void }) => <Pressable accessibilityRole="button" onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 54, borderBottomWidth: 1, borderColor: C.line }}><T bold style={{ flex: 1 }}>{title}</T><Icon name="chev" size={20} /></Pressable>;
 export default function Settings() {
-  const s = useStore(), a = useAuth(), [place, setPlace] = useState(s.place), [err, setErr] = useState('');
+  const s = useStore(), a = useAuth(), [err, setErr] = useState('');
   const del = () => {
     const run = async () => { try { await a.deleteAccount(); router.dismissAll(); router.replace('/'); } catch (e: any) { setErr(e.message); } };
     if (Platform.OS === 'web') return run();
@@ -23,7 +23,7 @@ export default function Settings() {
         </View>
       : <View style={{ gap: 10 }}><T color={C.mut}>Sign in to ask movers for a price and keep your requests in one place. What you've planned so far comes with you.</T><Btn title="Sign in or sign up" onPress={() => router.push('/auth')} /></View>}
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}><View style={{ flex: 1 }}><T bold>Try with sample movers</T><T size={15} color={C.mut}>Pretend movers and a pretend booking, so you can see every step. Nothing leaves your phone.</T></View><Switch accessibilityLabel="Try with sample movers" value={s.demo} onValueChange={s.setDemo} trackColor={{ true: C.green, false: '#CBD7D0' }} /></View>
-    {!s.demo && <View style={{ gap: 8 }}><T bold>Where are you moving from?</T><TextInput accessibilityLabel="City and state" value={place} onChangeText={setPlace} placeholder="City, State" placeholderTextColor={C.mut} style={{ height: 50, borderRadius: 14, borderWidth: 1, borderColor: '#BCCBC2', paddingHorizontal: 14, fontSize: 16, color: C.ink }} /><View style={{ flexDirection: 'row', gap: 10 }}><Btn title="Find movers here" disabled={!place.trim()} onPress={() => { s.search(place.trim()); back(); }} style={{ flex: 1 }} />{!!s.place && <Btn kind="soft" title="Show all" onPress={() => { setPlace(''); s.search(''); back(); }} />}</View></View>}
+    {!s.demo && <View style={{ gap: 8 }}><T bold>Where to look for movers</T><T color={C.mut}>{s.place ? `Near ${s.place}` : 'Anywhere'}</T><Btn kind="outline" title="Change where to look" onPress={() => router.push('/place')} /></View>}
     <View><Link title="Safety and trust" onPress={() => router.push('/safety')} /><Link title="Terms of Service" onPress={() => Linking.openURL(TERMS_URL)} /><Link title="Privacy Policy" onPress={() => Linking.openURL(PRIVACY_URL)} /><Link title="Get help" onPress={() => Linking.openURL(`mailto:${SUPPORT_EMAIL}`)} />
       {!a.session && <><Link title="Mover sign in" onPress={() => router.push({ pathname: '/auth', params: { as: 'mover' } })} /><Link title="Join as a mover" onPress={() => router.push('/join')} /><Link title="See the mover side with samples" onPress={async () => { await a.tryMover(); router.dismissAll(); router.replace('/pro'); }} /></>}
       {s.blocked.length > 0 && <Link title={`Unblock ${s.blocked.length} ${s.blocked.length === 1 ? 'mover' : 'movers'}`} onPress={s.unblockAll} />}</View>
