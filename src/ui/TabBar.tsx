@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
-import { BlurView } from 'expo-blur';
 import { Icon, T, tap } from './kit';
 import type { IconName } from './icons';
 import { C } from './theme';
@@ -55,12 +54,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, icons }: Bo
       <Path d={barPath(width)} fill="#fff" />
       <Path d={edgePath(width)} stroke="#DCE5DF" strokeWidth={1} fill="none" />
     </AnimatedSvg>
-    {/* Frosted glass with a PackRocket green tint: whatever is behind the circle softly shows through. */}
-    <Animated.View pointerEvents="none" style={[styles.ball, { transform: [{ translateX: ballX }, { scale: swell }] }]}>
-      <BlurView intensity={18} tint="light" style={StyleSheet.absoluteFill} />
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,133,62,0.58)' }]} />
-      <View style={{ zIndex: 1 }}><Icon name={activeIcon} color="#fff" size={21} /></View>
-    </Animated.View>
+    <Animated.View pointerEvents="none" style={[styles.ball, { transform: [{ translateX: ballX }, { scale: swell }] }]}><Icon name={activeIcon} color="#fff" size={21} /></Animated.View>
     <View style={{ flexDirection: 'row', height: BAR }}>
       {state.routes.map((route, i) => {
         const on = i === state.index, { options } = descriptors[route.key], label = String(options.title ?? route.name);
@@ -80,6 +74,6 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, icons }: Bo
 }
 const styles = StyleSheet.create({
   ball: {
-    position: 'absolute', left: 0, top: DEPTH - GAP - BALL, width: BALL, height: BALL, borderRadius: BALL, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)', alignItems: 'center', justifyContent: 'center',
+    position: 'absolute', left: 0, top: DEPTH - GAP - BALL, width: BALL, height: BALL, borderRadius: BALL, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center',
   },
 });
