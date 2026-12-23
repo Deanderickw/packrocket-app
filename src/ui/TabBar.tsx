@@ -57,8 +57,8 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, icons }: Bo
     </AnimatedSvg>
     {/* Frosted glass with a PackRocket green tint: whatever is behind the circle softly shows through. */}
     <Animated.View pointerEvents="none" style={[styles.ball, { transform: [{ translateX: ballX }, { scale: swell }] }]}>
-      <BlurView intensity={24} tint="light" style={StyleSheet.absoluteFill} />
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,133,62,0.74)' }]} />
+      <BlurView intensity={18} tint="light" style={StyleSheet.absoluteFill} />
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,133,62,0.58)' }]} />
       <View style={{ zIndex: 1 }}><Icon name={activeIcon} color="#fff" size={21} /></View>
     </Animated.View>
     <View style={{ flexDirection: 'row', height: BAR }}>
