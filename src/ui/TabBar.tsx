@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
+import { BlurView } from 'expo-blur';
 import { Icon, T, tap } from './kit';
 import type { IconName } from './icons';
 import { C } from './theme';
@@ -12,6 +13,9 @@ import { C } from './theme';
 // gives a small squeeze as it moves.
 const BAR = 56, BALL = 46, DEPTH = 28, HALF = 50; // bar height, circle size, notch depth, half the notch width
 const GAP = DEPTH - BALL / 2; // the even ring of space between the circle and the notch
+// The bar floats over the screens, so what's behind it shows through the notch and the glass circle.
+// Screens leave this much room at the bottom (the map tab lets the map run underneath).
+export const useTabSpace = () => BAR + useSafeAreaInsets().bottom;
 const AnimatedSvg = Animated.createAnimatedComponent(Svg);
 
 // One wide bar drawn once with the notch in its middle, slid sideways so the notch sits under the tab.
@@ -46,12 +50,17 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, icons }: Bo
   const ballX = ball.interpolate({ inputRange: range.length > 1 ? range : [0, 1], outputRange: range.length > 1 ? xs.map((x) => x - BALL / 2) : [xs[0] - BALL / 2, xs[0] - BALL / 2] });
   const active = state.routes[state.index], activeIcon = icons[active.name] ?? 'home';
 
-  return <View style={{ height: BAR + bottom, backgroundColor: 'transparent' }}>
+  return <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: BAR + bottom }}>
     <AnimatedSvg width={width * 2} height={BAR + bottom + 2} style={[StyleSheet.absoluteFill, { width: width * 2, transform: [{ translateX: notchX }] }]}>
       <Path d={barPath(width)} fill="#fff" />
       <Path d={edgePath(width)} stroke="#DCE5DF" strokeWidth={1} fill="none" />
     </AnimatedSvg>
-    <Animated.View pointerEvents="none" style={[styles.ball, { transform: [{ translateX: ballX }, { scale: swell }] }]}><Icon name={activeIcon} color="#fff" size={21} /></Animated.View>
+    {/* Frosted glass with a PackRocket green tint: whatever is behind the circle softly shows through. */}
+    <Animated.View pointerEvents="none" style={[styles.ball, { transform: [{ translateX: ballX }, { scale: swell }] }]}>
+      <BlurView intensity={24} tint="light" style={StyleSheet.absoluteFill} />
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,133,62,0.74)' }]} />
+      <View style={{ zIndex: 1 }}><Icon name={activeIcon} color="#fff" size={21} /></View>
+    </Animated.View>
     <View style={{ flexDirection: 'row', height: BAR }}>
       {state.routes.map((route, i) => {
         const on = i === state.index, { options } = descriptors[route.key], label = String(options.title ?? route.name);
@@ -71,6 +80,6 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, icons }: Bo
 }
 const styles = StyleSheet.create({
   ball: {
-    position: 'absolute', left: 0, top: DEPTH - GAP - BALL, width: BALL, height: BALL, borderRadius: BALL, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center',
+    position: 'absolute', left: 0, top: DEPTH - GAP - BALL, width: BALL, height: BALL, borderRadius: BALL, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)', alignItems: 'center', justifyContent: 'center',
   },
 });

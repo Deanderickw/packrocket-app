@@ -20,10 +20,14 @@ export default function Root() {
   if (!ok && !err) return null;
   return <SafeAreaProvider><AuthProvider><StoreProvider>
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#fff' } }}>
+      {/* No swipe-back on the payment screen: pulling the tape from the left edge would drag the whole screen. The Back button stays. */}
+      <Stack.Screen name="pay" options={{ gestureEnabled: false, fullScreenGestureEnabled: false }} />
       <Stack.Screen name="booked" options={{ animation: 'fade', gestureEnabled: false }} />
       <Stack.Screen name="compare" options={{ presentation: 'modal' }} />
       <Stack.Screen name="settings" options={{ presentation: 'modal' }} />
       <Stack.Screen name="updates" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="service-area/[id]" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="reviews/[id]" options={{ presentation: 'modal' }} />
       <Stack.Screen name="auth" options={{ presentation: 'modal' }} />
       <Stack.Screen name="join" options={{ presentation: 'modal' }} />
       <Stack.Screen name="pro" options={{ animation: 'fade', gestureEnabled: false }} />

@@ -7,11 +7,12 @@ import { useStore } from '../../lib/store';
 import { Deck } from '../../ui/Deck';
 import { Empty, H, Icon, Round, Segments, Stars, T, Thumb } from '../../ui/kit';
 import { MoverMap } from '../../ui/MoverMap';
+import { useTabSpace } from '../../ui/TabBar';
 import { C } from '../../ui/theme';
 
 const MODES = ['Swipe', 'List', 'Map'] as const, SORTS = ['Best fit', 'Price', 'Rating'] as const;
 export default function Movers() {
-  const { top } = useSafeAreaInsets(), p = useLocalSearchParams<{ mode?: string; q?: string }>(), s = useStore();
+  const { top } = useSafeAreaInsets(), space = useTabSpace(), p = useLocalSearchParams<{ mode?: string; q?: string }>(), s = useStore();
   const [mode, setMode] = useState<(typeof MODES)[number]>('Swipe'), [q, setQ] = useState(''), [sort, setSort] = useState<(typeof SORTS)[number]>('Best fit'), [index, setIndex] = useState(0);
   useEffect(() => { if (p.mode === 'List' || p.mode === 'Map') { setMode(p.mode); setQ(p.q ?? ''); router.setParams({ mode: undefined, q: undefined }); } }, [p.mode, p.q]);
   useEffect(() => setIndex(0), [s.demo, s.place]);
@@ -20,7 +21,7 @@ export default function Movers() {
     const r = s.movers.filter((m) => { const t = [m.name, m.city, m.area, m.tagline, ...m.services].join(' ').toLowerCase(); return w.every((x) => t.includes(x)); });
     return sort === 'Best fit' ? r : [...r].sort((a, b) => sort === 'Price' ? price(a) - price(b) : (b.rating ?? 0) - (a.rating ?? 0));
   }, [q, sort, s.movers, s.move.items]);
-  return <View style={{ flex: 1, backgroundColor: '#fff', paddingTop: top + 6 }}>
+  return <View style={{ flex: 1, backgroundColor: '#fff', paddingTop: top + 6, paddingBottom: mode === 'Map' ? 0 : space }}>
     <View style={{ paddingHorizontal: 20, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><H size={28}>{s.move.date ? `Movers for ${shortDate(s.move.date).split(', ')[1]}` : s.place ? `Movers near ${s.place.split(',')[0]}` : 'Movers'}</H><Round icon="cal" label="Change move details" bg="#fff" onPress={() => router.push('/details')} /></View>
     <View style={{ paddingHorizontal: 20, paddingVertical: 10 }}><Segments options={MODES} value={mode} onChange={setMode} /></View>
     {s.loading ? <View style={{ flex: 1, justifyContent: 'center', gap: 12 }}><ActivityIndicator color={C.green} /><T color={C.mut} style={{ textAlign: 'center' }}>Finding movers near {s.place}</T></View>

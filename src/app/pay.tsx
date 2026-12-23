@@ -22,7 +22,20 @@ export default function Pay() {
     }
     setTimeout(() => { book(); router.dismissTo('/'); router.push('/booked'); }, 900);
   };
-  const pan = useMemo(() => PanResponder.create({ onStartShouldSetPanResponder: () => true, onPanResponderTerminationRequest: () => false, onPanResponderMove: (_, g) => { if (!done.current) x.setValue(Math.max(0, Math.min(max, g.dx))); }, onPanResponderRelease: (_, g) => { if (g.dx > max * 0.78) seal.current(); else if (!done.current) Animated.spring(x, { toValue: 0, useNativeDriver: false }).start(); } }), [max, x]);
+  // The tape claims the touch the moment a finger lands on it, and keeps it: the screen can't scroll
+  // or swipe back while it's held. Letting go (or the system cancelling the touch) springs it back.
+  const pan = useMemo(() => {
+    const back = () => { if (!done.current) Animated.spring(x, { toValue: 0, useNativeDriver: false, stiffness: 260, damping: 24 }).start(); };
+    return PanResponder.create({
+      onStartShouldSetPanResponder: () => true, onStartShouldSetPanResponderCapture: () => true,
+      onMoveShouldSetPanResponder: () => true, onMoveShouldSetPanResponderCapture: () => true,
+      onPanResponderTerminationRequest: () => false, onShouldBlockNativeResponder: () => true,
+      onPanResponderGrant: () => x.stopAnimation(),
+      onPanResponderMove: (_, g) => { if (!done.current) x.setValue(Math.max(0, Math.min(max, g.dx))); },
+      onPanResponderRelease: (_, g) => { if (g.dx > max * 0.78) seal.current(); else back(); },
+      onPanResponderTerminate: back,
+    });
+  }, [max, x]);
   const offer = lead ? r?.offer : move.offer;
   if (lead && !live.data) return null;
   if (!m || !offer) return sealed ? null : <Empty title="Nothing to pay" text="Accept an offer first." action="Go back" onPress={back} />;
