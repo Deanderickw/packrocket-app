@@ -9,11 +9,18 @@ import type { ArtName } from '../../ui/art';
 import { safetyMenu } from '../../lib/report';
 import { Art, back, Btn, Dock, Empty, H, Round, Segments, T, Top } from '../../ui/kit';
 import { ErrorLine, Field, niceDate, ReviewCard, StatusChip } from '../../ui/form';
+import { useAuth } from '../../lib/auth';
+import { DEMO_TOKEN } from '../../lib/demoMover';
 import { C } from '../../ui/theme';
 
 const WINDOWS = ['8 to 10 AM', '10 to noon', '1 to 3 PM'];
 export default function JobScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>(), { data, reload } = useLive(api.jobs), j = data?.find((x) => x.id === id);
+  const { id } = useLocalSearchParams<{ id: string }>(), auth = useAuth(), signedIn = auth.ready && auth.session?.role === 'mover';
+  const { data, reload } = useLive(api.jobs, 15000, signedIn), j = data?.find((x) => x.id === id);
+  // Opened from the "View request" email while signed out: sign in as a mover first, then come back here.
+  useEffect(() => { if (auth.ready && auth.session?.role !== 'mover') router.replace({ pathname: '/auth', params: { as: 'mover', next: `/job/${id}` } }); }, [auth.ready, auth.session?.role, id]);
+  // Opening a request means it's no longer new (clears it from the Requests badge).
+  useEffect(() => { if (j && !j.mover_seen_at && auth.session?.accessToken !== DEMO_TOKEN) call(`/api/leads/${j.id}/seen`, { body: {} }).catch(() => {}); }, [j?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const [kind, setKind] = useState<'Hourly' | 'Fixed price'>('Hourly'), [rate, setRate] = useState(''), [hours, setHours] = useState(3), [total, setTotal] = useState(''), [win, setWin] = useState(''), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false), [err, setErr] = useState(''), [reply, setReply] = useState<string | null>(null);
   // Start the offer from the mover's usual pricing and the size of this load.
   useEffect(() => {
@@ -22,7 +29,7 @@ export default function JobScreen() {
     setWin(j.preferred_time ?? WINDOWS[0]); if (j.items) setHours(measure(j.items).hours);
     call('/api/movers/by-email', { query: { email: getSession()?.email ?? '' } }).then((r) => { const m = fromApi(r.record); if (m.pricing === 'hourly' && m.rate) setRate(String(m.rate)); else { setKind('Fixed price'); if (m.from) setTotal(String(m.from)); } }).catch(() => {});
   }, [j?.id, j?.offer_pricing]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!data) return <View style={{ flex: 1, justifyContent: 'center', backgroundColor: '#fff' }}><ActivityIndicator color={C.green} /></View>;
+  if (!signedIn || !data) return <View style={{ flex: 1, justifyContent: 'center', backgroundColor: '#fff' }}><ActivityIndicator color={C.green} /></View>;
   if (!j) return <Empty title="Request not found" text="It may have been removed." action="Go back" onPress={back} />;
   const n = j.items ? measure(j.items).count : 0, open = j.status === 'sent' || j.status === 'offered';
   const r = Number(rate), t = kind === 'Hourly' ? r * hours : Number(total), ok = kind === 'Hourly' ? r > 0 && hours > 0 : t > 0;

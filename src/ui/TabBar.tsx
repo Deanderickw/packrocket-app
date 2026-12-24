@@ -27,7 +27,7 @@ function edgePath(w: number) {
   return `M0 0.5 H${c - HALF} C${c - HALF + 14} 0.5 ${c - 34} ${DEPTH + 0.5} ${c} ${DEPTH + 0.5} C${c + 34} ${DEPTH + 0.5} ${c + HALF - 14} 0.5 ${c + HALF} 0.5 H${2 * w}`;
 }
 
-export function TabBar({ state, descriptors, emitter, navigateToTab, icons }: BottomTabBarProps & { icons: Record<string, IconName> }) {
+export function TabBar({ state, descriptors, emitter, navigateToTab, icons, badges = {} }: BottomTabBarProps & { icons: Record<string, IconName>; badges?: Record<string, number> }) {
   const { width } = useWindowDimensions(), { bottom } = useSafeAreaInsets(), n = state.routes.length, slot = width / n;
   const notch = useRef(new Animated.Value(state.index)).current, ball = useRef(new Animated.Value(state.index)).current, swell = useRef(new Animated.Value(1)).current;
   const [still, setStill] = useState(false);
@@ -62,9 +62,11 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, icons }: Bo
           const e = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
           if (!on && !e.defaultPrevented) { tap(); navigateToTab(route.key); }
         };
-        return <Pressable key={route.key} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label} onPress={press} onLongPress={() => emitter.emit({ type: 'tabLongPress', target: route.key })}
+        const count = badges[route.name] ?? 0;
+        return <Pressable key={route.key} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={count ? `${label}, ${count} new` : label} onPress={press} onLongPress={() => emitter.emit({ type: 'tabLongPress', target: route.key })}
           style={{ flex: 1, alignItems: 'center', paddingTop: 8, gap: 2 }}>
           <View style={{ height: 24, justifyContent: 'center', opacity: on ? 0 : 1 }}><Icon name={icons[route.name] ?? 'home'} color={C.mut} size={22} /></View>
+          {count > 0 && !on && <View pointerEvents="none" style={{ position: 'absolute', top: 3, left: '50%', marginLeft: 6, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 5, backgroundColor: '#D93025', borderWidth: 1.5, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' }}><T size={11} bold color="#fff" style={{ lineHeight: 13 }}>{count > 9 ? '9+' : count}</T></View>}
           {/* Every label sits on the same line, just below the notch. */}
           <T size={11} bold numberOfLines={1} color={on ? C.green : C.mut} style={{ lineHeight: 14 }}>{label}</T>
         </Pressable>;

@@ -28,6 +28,8 @@ export class ApiError extends Error { constructor(message: string, public status
 // Turns a failed server reply into a message a person can act on. The status is kept in the
 // message's tail so a screenshot tells us what actually failed.
 export function friendly(status: number, j: any, path = ''): string {
+  // A reply that names what went wrong (it has a code) says it best, whatever the status.
+  if (j?.error && j?.code && j.code !== 'SIGN_IN_REQUIRED') return j.error;
   if (j?.error && status < 500 && status !== 404) {
     if (path === '/api/login' && /incorrect|invalid/i.test(j.error))
       return 'That email and password don’t match. If you joined with Apple or Google, use that button instead.';

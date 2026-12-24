@@ -1,3 +1,4 @@
+import { AppState } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { call, getSession } from './api';
@@ -17,6 +18,7 @@ export type Request = {
 };
 // One request as the mover sees it.
 export type Job = {
+  mover_seen_at?: string | null;
   id: string; status: Status; customer_name: string; customer_phone: string; move_date: string; preferred_time: string | null;
   pickup_address: string | null; dropoff_address: string | null; home_size: string | null; notes: string | null; items: Record<string, number> | null;
   offer_pricing: 'hourly' | 'fixed' | null; offer_total: number | null; offer_rate: number | null; offer_hours: number | null; offer_window: string | null; offer_message: string | null;
@@ -32,7 +34,12 @@ export function useLive<T>(load: () => Promise<T>, every = 15000, on = true) {
     try { setData(await fn.current()); setError(''); } catch (e: any) { setError(e?.message ?? 'Something went wrong'); }
     setLoading(false);
   }, []);
-  useFocusEffect(useCallback(() => { if (!on) return; run(); const t = setInterval(run, every); return () => clearInterval(t); }, [run, every, on]));
+  // Refreshes while the screen is open, and again the moment the app comes back to the front.
+  useFocusEffect(useCallback(() => {
+    if (!on) return; run(); const t = setInterval(run, every);
+    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') run(); });
+    return () => { clearInterval(t); sub.remove(); };
+  }, [run, every, on]));
   return { data, error, loading, reload: run };
 }
 

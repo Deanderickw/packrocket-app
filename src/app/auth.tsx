@@ -26,15 +26,20 @@ const WHY: Record<string, [string, string]> = {
   book: ['Sign in or sign up to book', 'No account yet? Continue below and we’ll create a free one. Your mover and offer stay just as they are.'],
 };
 export default function Auth() {
-  const p = useLocalSearchParams<{ as?: string; why?: string; mode?: string }>(), mover = p.as === 'mover', a = useAuth(), { demo, setDemo } = useStore();
+  const p = useLocalSearchParams<{ as?: string; why?: string; mode?: string; next?: string }>(), mover = p.as === 'mover', a = useAuth(), { demo, setDemo } = useStore();
   const [mode, setMode] = useState<'in' | 'up' | null>(p.mode === 'up' ? 'up' : mover ? 'in' : null), [busy, setBusy] = useState(false), [err, setErr] = useState(''), [note, setNote] = useState('');
   const [f, setF] = useState({ name: '', business: '', phone: '', zip: '', email: '', password: '' }), set = (k: keyof typeof f) => (v: string) => setF({ ...f, [k]: v });
-  const [apple, setApple] = useState(false), [pending, setPending] = useState<Tokens | null>(null), [services, setServices] = useState<ServiceId[]>([]);
+  const [tried, setTried] = useState(false), [apple, setApple] = useState(false), [pending, setPending] = useState<Tokens | null>(null), [services, setServices] = useState<ServiceId[]>([]);
   useEffect(() => { appleAvailable().then(setApple); }, []);
   const up = mode === 'up';
 
   const open = (role: Role) => {
-    if (role === 'mover') { router.dismissAll(); router.replace('/pro'); return; }
+    if (role === 'mover') {
+      if (router.canDismiss()) router.dismissAll(); router.replace('/pro');
+      // Signed in from a "View request" link: open that request.
+      if (p.next && /^\/job\/[0-9a-f-]{36}$/i.test(p.next)) { const next = p.next; setTimeout(() => router.push(next as any), 0); }
+      return;
+    }
     if (demo) setDemo(false);
     if (mover) { router.dismissAll(); router.replace('/'); } else back();
   };
@@ -60,21 +65,30 @@ export default function Auth() {
 
   const [title, sub] = mover ? (up ? ['Join PackRocket as a mover', 'Free to join, no subscription. Customers near you send requests and you answer with your price.'] : ['Mover sign in', 'Requests, messages and your profile.'])
     : WHY[p.why ?? ''] ?? ['Sign in or sign up', 'New to PackRocket? Continue with Apple, Google or email and we’ll create your free account. What you planned so far comes with you.'];
-  const ok = f.email.includes('@') && (up ? passwordOk(f.password) : f.password.length > 0) && (!up || (f.name.trim().length > 1 && (!mover || (!!f.business.trim() && f.phone.replace(/\D/g, '').length >= 10 && f.zip.length === 5))));
+  // What's missing, so the button can say so instead of doing nothing.
+  const need: Record<string, string> = {};
+  if (up && f.name.trim().length < 2) need.name = 'Add your name.';
+  if (up && mover && !f.business.trim()) need.business = 'Add your business name.';
+  if (up && mover && f.phone.replace(/\D/g, '').length < 10) need.phone = 'Add a 10-digit phone number.';
+  if (up && mover && f.zip.length !== 5) need.zip = 'Add your 5-digit ZIP code.';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) need.email = 'Add a valid email address.';
+  if (up ? !passwordOk(f.password) : !f.password) need.password = up ? 'Your password needs 8+ characters, a letter and a number.' : 'Add your password.';
+  const ok = Object.keys(need).length === 0, show = (k: string) => (tried ? need[k] : undefined);
+  const go = () => { if (!ok) { setTried(true); return; } submit(); };
   return <Shell>
     <H size={30}>{title}</H><T color={C.mut} style={{ marginTop: -6 }}>{sub}</T>
     {apple && <AppleAuthentication.AppleAuthenticationButton buttonType={up ? AppleAuthentication.AppleAuthenticationButtonType.SIGN_UP : AppleAuthentication.AppleAuthenticationButtonType.CONTINUE} buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK} cornerRadius={R.m} style={{ height: 52, marginTop: 6 }} onPress={() => !busy && social('apple')} />}
     <Pressable accessibilityRole="button" accessibilityLabel="Continue with Google" disabled={busy} onPress={() => social('google')} style={({ pressed }) => ({ height: 52, borderRadius: R.m, borderWidth: 1, borderColor: C.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: pressed ? C.fill : C.bg })}><SvgXml xml={G} width={20} height={20} /><T bold size={17}>Continue with Google</T></Pressable>
     {!mode ? <Btn kind="outline" title="Sign in with email" onPress={() => setMode('in')} />
       : <><View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginVertical: 2 }}><View style={{ flex: 1, height: 1, backgroundColor: C.line }} /><T size={14} color={C.mut}>{up ? 'Or create an account with email' : 'Or use email'}</T><View style={{ flex: 1, height: 1, backgroundColor: C.line }} /></View>
-        {up && <Field label="Your name" value={f.name} onChange={set('name')} auto="name" textContentType="name" />}
-        {up && mover && <><Field label="Business name" value={f.business} onChange={set('business')} auto="organization" /><Field label="Business phone" value={f.phone} onChange={set('phone')} phone hint="Customers see it only after they book you." /><Field label="ZIP code you work from" value={f.zip} onChange={(v) => set('zip')(v.replace(/\D/g, '').slice(0, 5))} keyboard="number-pad" auto="postal-code" /></>}
-        <Field label="Email" value={f.email} onChange={set('email')} keyboard="email-address" autoCapitalize="none" auto="email" textContentType="emailAddress" />
-        <Field label="Password" value={f.password} onChange={set('password')} secure autoCapitalize="none" auto={up ? 'new-password' : 'current-password'} textContentType={up ? 'newPassword' : 'password'} returnKeyType="go" onSubmitEditing={() => ok && submit()} />
+        {up && <Field label="Your name" value={f.name} onChange={set('name')} auto="name" textContentType="name" error={show('name')} />}
+        {up && mover && <><Field label="Business name" value={f.business} onChange={set('business')} auto="organization" error={show('business')} /><Field label="Business phone" value={f.phone} onChange={set('phone')} phone hint="Customers see it only after they book you." error={show('phone')} /><Field label="ZIP code you work from" value={f.zip} onChange={(v) => set('zip')(v.replace(/\D/g, '').slice(0, 5))} keyboard="number-pad" auto="postal-code" error={show('zip')} /></>}
+        <Field label="Email" value={f.email} onChange={set('email')} keyboard="email-address" autoCapitalize="none" auto="email" textContentType="emailAddress" error={show('email')} />
+        <Field label="Password" value={f.password} onChange={set('password')} secure autoCapitalize="none" auto={up ? 'new-password' : 'current-password'} textContentType={up ? 'newPassword' : 'password'} returnKeyType="go" onSubmitEditing={go} error={show('password')} />
         {up && <PasswordRules value={f.password} />}
         {up && mover && <><T size={15} bold style={{ marginTop: 4 }}>What services do you offer?</T><T size={14} color={C.mut} style={{ marginTop: -8 }}>Customers looking for these find you. You can change them anytime.</T><ServicePicker value={services} onChange={setServices} /></>}
         <ErrorLine text={err} />{!!note && <T color={C.green} bold>{note}</T>}
-        <Btn title={busy ? 'One moment' : up ? (mover ? 'Create mover account' : 'Create account') : 'Sign in'} disabled={!ok || busy} onPress={submit} />
+        <Btn title={busy ? 'One moment' : up ? (mover ? 'Create mover account' : 'Create account') : 'Sign in'} disabled={busy} onPress={go} />
         {!up && <Pressable accessibilityRole="button" onPress={forgot} style={{ height: 44, justifyContent: 'center' }}><T bold color={C.ink2}>Forgot password?</T></Pressable>}</>}
     {!mode && <ErrorLine text={err} />}
     <Pressable accessibilityRole="button" onPress={() => { setMode(up ? 'in' : 'up'); setErr(''); }} style={{ height: 44, justifyContent: 'center' }}><T>{up ? 'Already have an account? ' : mover ? 'Don’t have a mover account? ' : 'Don’t have an account? '}<T bold color={C.green}>{up ? 'Sign in' : mover ? 'Join as a mover' : 'Sign up'}</T></T></Pressable>

@@ -7,7 +7,7 @@ import { api, useLive, type Job } from '../../lib/live';
 import { useAuth } from '../../lib/auth';
 import { DEMO_TOKEN } from '../../lib/demoMover';
 import { call, getSession } from '../../lib/api';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { H, Icon, T } from '../../ui/kit';
 import { niceDate, shortPlace, StatusChip } from '../../ui/form';
 import { C } from '../../ui/theme';
@@ -16,7 +16,7 @@ export const JobRow = ({ j, onPress }: { j: Job; onPress: () => void }) => {
   const n = j.items ? measure(j.items).count : 0;
   return <Pressable accessibilityRole="button" onPress={onPress} style={{ flexDirection: 'row', gap: 14, alignItems: 'center', paddingVertical: 14, borderBottomWidth: 1, borderColor: C.line }}>
     <View style={{ width: 58, height: 62, borderRadius: 14, backgroundColor: C.fill, alignItems: 'center', justifyContent: 'center' }}><T size={13} bold color={C.mut}>{niceDate(j.move_date).split(',')[0]}</T><H size={24}>{j.move_date?.slice(8, 10).replace(/^0/, '')}</H></View>
-    <View style={{ flex: 1, gap: 3 }}><View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}><T bold numberOfLines={1} style={{ flex: 1 }}>{j.customer_name.split(' ')[0]}</T><StatusChip status={j.status} mover /></View>
+    <View style={{ flex: 1, gap: 3 }}><View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}><View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }}>{j.status === 'sent' && !j.mover_seen_at && <View accessibilityLabel="New" style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: '#D93025' }} />}<T bold={j.status === 'sent' && !j.mover_seen_at} numberOfLines={1} style={{ flexShrink: 1 }}>{j.customer_name.split(' ')[0]}</T></View><StatusChip status={j.status} mover /></View>
       <T size={14} color={C.mut} numberOfLines={1}>{[shortPlace(j.pickup_address), shortPlace(j.dropoff_address)].filter(Boolean).join(' to ') || 'Addresses in the request'}</T>
       <T size={14} color={C.mut}>{n ? `${n} items` : j.home_size || 'No item list'}{j.preferred_time ? `, ${j.preferred_time}` : ''}</T></View>
     <Icon name="chev" size={20} /></Pressable>;
@@ -47,9 +47,14 @@ export default function Requests() {
   useFocusEffect(useCallback(() => { call('/api/movers/by-email', { query: { email: getSession()?.email ?? '' } }).then((r) => setFields(r.record.fields)).catch(() => {}); if (!sample) refresh().catch(() => {}); }, [sample])); // eslint-disable-line react-hooks/exhaustive-deps
   const status = sample ? 'live' : account?.mover?.status;
   // In-app messages from PackRocket, like "You're approved!". Shown until dismissed.
+  const reloadNotes = useRef(() => {});
   const [notes, setNotes] = useState<{ id: string; kind: string; title: string; body: string; read_at: string | null }[]>([]);
   useFocusEffect(useCallback(() => { if (!sample) call<{ notifications: typeof notes }>('/api/notifications').then((r) => setNotes(r.notifications ?? [])).catch(() => {}); }, [sample])); // eslint-disable-line react-hooks/exhaustive-deps
-  const approved = notes.filter((n) => n.kind === 'mover_approved' && !n.read_at).slice(0, 1);
+  // At most one approval message and one "new request" message, newest first.
+  const approved = [...notes.filter((n) => n.kind === 'mover_approved' && !n.read_at).slice(0, 1), ...notes.filter((n) => n.kind === 'new_request' && !n.read_at).slice(0, 1)];
+  // Opening the Requests tab shows the requests themselves, so "new request" messages older than the list count as seen.
+  useEffect(() => { reloadNotes.current = () => { if (!sample) call<{ notifications: typeof notes }>('/api/notifications').then((r) => setNotes(r.notifications ?? [])).catch(() => {}); }; });
+  useEffect(() => { const t = setInterval(() => reloadNotes.current(), 30000); return () => clearInterval(t); }, []);
   const dismiss = (nid: string) => { setNotes((l) => l.map((n) => n.id === nid ? { ...n, read_at: new Date().toISOString() } : n)); call('/api/notifications/read', { body: { ids: [nid] } }).catch(() => {}); };
   const jobs = data ?? [], today = new Date().toISOString().slice(0, 10);
   const groups: [string, Job[]][] = [
@@ -61,9 +66,9 @@ export default function Requests() {
   return <ScrollView style={{ backgroundColor: '#fff' }} refreshControl={<RefreshControl refreshing={false} onRefresh={reload} />} contentContainerStyle={{ paddingBottom: 30 }}>
     <View style={{ backgroundColor: C.green, paddingTop: top + 14, padding: 20 }}><View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}><T color={C.onGreen} numberOfLines={1} style={{ flex: 1 }}>{session?.name || 'Your business'}</T></View><H size={36} color="#fff">{groups[0][1].length ? `${groups[0][1].length} new ${groups[0][1].length === 1 ? 'request' : 'requests'}` : 'Requests'}</H></View>
     {session?.accessToken === DEMO_TOKEN && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FCF0D2', paddingHorizontal: 20, paddingVertical: 12 }}><T size={14} style={{ flex: 1 }}>Sample mode. These customers aren't real, and nothing leaves your phone.</T><T size={14} bold color={C.green} onPress={async () => { await signOut(); router.replace('/'); }}>Leave</T></View>}
-    {approved.map((n) => <View key={n.id} accessibilityLiveRegion="polite" style={{ marginHorizontal: 20, marginTop: 20, padding: 14, borderRadius: 14, borderWidth: 2, borderColor: C.green, flexDirection: 'row', gap: 12 }}>
-      <Icon name="check" color={C.green} /><View style={{ flex: 1, gap: 2 }}><T bold>{n.title}</T><T size={14}>{n.body}</T></View>
-      <Pressable accessibilityRole="button" accessibilityLabel="Dismiss" onPress={() => dismiss(n.id)} hitSlop={8} style={{ width: 32, height: 32, alignItems: 'center', justifyContent: 'center' }}><Icon name="close" size={18} color={C.mut} /></Pressable></View>)}
+    {approved.map((n) => <Pressable key={n.id} accessibilityLiveRegion="polite" accessibilityRole="button" onPress={() => { const first = jobs.find((j) => j.status === 'sent' && !j.mover_seen_at) ?? jobs.find((j) => j.status === 'sent'); dismiss(n.id); if (n.kind === 'new_request' && first) router.push(`/job/${first.id}`); }} style={{ marginHorizontal: 20, marginTop: 20, padding: 14, borderRadius: 14, borderWidth: 2, borderColor: C.green, flexDirection: 'row', gap: 12 }}>
+      <Icon name={n.kind === 'new_request' ? 'truck' : 'check'} color={C.green} /><View style={{ flex: 1, gap: 2 }}><T bold>{n.title}</T><T size={14}>{n.body}</T></View>
+      <Pressable accessibilityRole="button" accessibilityLabel="Dismiss" onPress={() => dismiss(n.id)} hitSlop={8} style={{ width: 32, height: 32, alignItems: 'center', justifyContent: 'center' }}><Icon name="close" size={18} color={C.mut} /></Pressable></Pressable>)}
     {status && status !== 'live' && <View style={{ marginHorizontal: 20, marginTop: 20, paddingLeft: 12, borderLeftWidth: 3, borderColor: status === 'in_review' ? '#D99A2B' : C.red, gap: 2 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: status === 'in_review' ? '#D99A2B' : C.red }} /><T bold>{status === 'in_review' ? 'Pending approval' : "Your profile isn't listed"}</T></View>
       <T size={14}>{status === 'in_review' ? "We're looking over your business, usually within a day. Customers can't see you yet. Finish your profile in the meantime, and we'll let you know here and by email when you're approved." : `Questions? Email ${SUPPORT_EMAIL}.`}</T></View>}
