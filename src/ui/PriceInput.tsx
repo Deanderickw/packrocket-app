@@ -16,7 +16,7 @@ export function HourlyInput({ value, onChange }: { value: string; onChange: (v: 
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         <T size={34} bold>$</T>
         <TextInput accessibilityLabel="Hourly rate in dollars" value={value} onChangeText={(v) => onChange(dollars(v, 999))} keyboardType="number-pad" placeholder="100" placeholderTextColor={C.faint} maxLength={3}
-          style={{ fontSize: 34, fontWeight: '700', color: C.ink, minWidth: 70, textAlign: 'center', paddingVertical: 4 }} />
+          style={{ fontSize: 34, fontWeight: '700', color: C.ink, width: 86, textAlign: 'center', paddingVertical: 4 }} />
       </View>
       <Round icon="plus" label="Raise rate by 5 dollars" onPress={() => step(5)} />
     </View>
@@ -32,7 +32,7 @@ export function StartInput({ value, onChange }: { value: string; onChange: (v: s
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, borderBottomWidth: 2, borderColor: C.ink, alignSelf: 'flex-start', paddingRight: 8 }}>
       <T size={28} bold>$</T>
       <TextInput accessibilityLabel="Starting price in dollars" value={value} onChangeText={(v) => onChange(dollars(v, 99999))} keyboardType="number-pad" placeholder="400" placeholderTextColor={C.faint} maxLength={5}
-        style={{ fontSize: 28, fontWeight: '700', color: C.ink, minWidth: 90, paddingVertical: 4 }} />
+        style={{ fontSize: 28, fontWeight: '700', color: C.ink, width: 120, paddingVertical: 4 }} />
     </View>
     <T size={14} color={C.mut}>The least any move costs with you. The final price depends on the job.</T>
   </View>;
