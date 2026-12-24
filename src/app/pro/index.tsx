@@ -35,7 +35,7 @@ function Checklist({ f }: { f: Record<string, any> }) {
   ];
   const done = steps.filter((x) => x[1]).length;
   if (done === steps.length) return null;
-  return <Pressable accessibilityRole="button" onPress={() => router.push('/pro/listing')} style={{ marginHorizontal: 20, marginTop: 20, paddingVertical: 16, borderBottomWidth: 1, borderColor: C.line, gap: 10 }}>
+  return <Pressable accessibilityRole="button" onPress={() => router.push('/business/edit')} style={{ marginHorizontal: 20, marginTop: 20, paddingVertical: 16, borderBottomWidth: 1, borderColor: C.line, gap: 10 }}>
     <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><T bold>Finish your profile</T><T bold color={C.green}>{done} of {steps.length}</T></View>
     <View style={{ height: 8, borderRadius: 8, backgroundColor: '#DCE5DF', overflow: 'hidden' }}><View style={{ width: `${(done / steps.length) * 100}%`, height: 8, backgroundColor: C.green }} /></View>
     {steps.map(([t, ok]) => <View key={t} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><View style={{ width: 22, height: 22, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: ok ? C.green : '#fff', borderWidth: ok ? 0 : 1.5, borderColor: '#BCCBC2' }}>{ok && <Icon name="check" size={13} color="#fff" />}</View><T size={15} color={ok ? C.mut : C.ink} style={{ flex: 1, textDecorationLine: ok ? 'line-through' : 'none' }}>{t}</T></View>)}
@@ -83,7 +83,7 @@ export default function Requests() {
     {fields && <Checklist f={fields} />}
     <View style={{ paddingHorizontal: 20 }}>
       {loading && !data ? <ActivityIndicator color={C.green} style={{ marginTop: 40 }} /> : error && !data ? <T color={C.mut} style={{ marginTop: 24 }}>{error}</T>
-        : !jobs.length ? <View style={{ paddingVertical: 40, gap: 8 }}><H>No requests yet</H><T color={C.mut}>When a customer near you asks for a price, it shows up here. A complete profile with photos and pricing gets more requests.</T><T bold color={C.green} onPress={() => router.push('/pro/listing')} style={{ marginTop: 6 }}>Finish my profile</T></View>
+        : !jobs.length ? <View style={{ paddingVertical: 40, gap: 8 }}><H>No requests yet</H><T color={C.mut}>When a customer near you asks for a price, it shows up here. A complete profile with photos and pricing gets more requests.</T><T bold color={C.green} onPress={() => router.push('/business/edit')} style={{ marginTop: 6 }}>Finish my profile</T></View>
         : groups.filter(([, g]) => g.length).map(([title, g]) => <View key={title} style={{ marginTop: 22 }}><H size={20}>{title}</H>{g.map((j) => <JobRow key={j.id} j={j} onPress={() => router.push(`/job/${j.id}`)} />)}</View>)}
     </View></ScrollView>;
 }

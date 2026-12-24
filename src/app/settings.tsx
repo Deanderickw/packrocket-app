@@ -10,24 +10,20 @@ import { C } from '../ui/theme';
 
 const Link = ({ title, onPress }: { title: string; onPress: () => void }) => <Pressable accessibilityRole="button" onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 54, borderBottomWidth: 1, borderColor: C.line }}><T bold style={{ flex: 1 }}>{title}</T><Icon name="chev" size={20} /></Pressable>;
 export default function Settings() {
-  const s = useStore(), a = useAuth(), [err, setErr] = useState('');
-  const del = () => {
-    const run = async () => { try { await a.deleteAccount(); router.dismissAll(); router.replace('/'); } catch (e: any) { setErr(e.message); } };
-    if (Platform.OS === 'web') return run();
-    Alert.alert('Delete your account?', `Your requests and messages are removed${a.account?.mover ? ', your mover profile comes off PackRocket,' : ''} and you are signed out. This cannot be undone.`, [{ text: 'Keep my account', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: run }]);
-  };
+  const s = useStore(), a = useAuth(), [err] = useState('');
   const real = a.session && a.session.accessToken !== 'demo-mover';
-  return <ScrollView keyboardShouldPersistTaps="handled" style={{ backgroundColor: '#fff' }} contentContainerStyle={{ padding: 20, paddingTop: 22, gap: 18, paddingBottom: 40 }}><View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><H size={30}>Profile</H><Round icon="close" label="Close" onPress={back} /></View>
+  return <ScrollView keyboardShouldPersistTaps="handled" style={{ backgroundColor: '#fff' }} contentContainerStyle={{ padding: 20, paddingTop: 22, gap: 18, paddingBottom: 40 }}><View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><H size={30}>Profile</H><View style={{ flexDirection: 'row', gap: 8 }}>{real && <Round icon="gear" label="Settings" onPress={() => router.push('/account')} />}<Round icon="close" label="Close" onPress={back} /></View></View>
     {real ? <View style={{ paddingBottom: 16, borderBottomWidth: 1, borderColor: C.line, gap: 12 }}>
         <View><T bold>{a.session!.name || 'Signed in'}</T><T size={15} color={C.mut}>{a.session!.email}</T></View>
         </View>
       : <View style={{ gap: 10 }}><T color={C.mut}>Sign in to ask movers for a price and keep your requests in one place. What you've planned so far comes with you.</T><Btn title="Sign in or sign up" onPress={() => router.push('/auth')} /></View>}
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}><View style={{ flex: 1 }}><T bold>Try with sample movers</T><T size={15} color={C.mut}>Pretend movers and a pretend booking, so you can see every step. Nothing leaves your phone.</T></View><Switch accessibilityLabel="Try with sample movers" value={s.demo} onValueChange={s.setDemo} trackColor={{ true: C.green, false: '#CBD7D0' }} /></View>
     {!s.demo && <View style={{ gap: 8 }}><T bold>Where to look for movers</T><T color={C.mut}>{s.place ? `Near ${s.place}` : 'Anywhere'}</T><Btn kind="outline" title="Change where to look" onPress={() => router.push('/place')} /></View>}
-    <View><Link title="Safety and trust" onPress={() => router.push('/safety')} /><Link title="Terms of Service" onPress={() => Linking.openURL(TERMS_URL)} /><Link title="Privacy Policy" onPress={() => Linking.openURL(PRIVACY_URL)} /><Link title="Get help" onPress={() => Linking.openURL(`mailto:${SUPPORT_EMAIL}`)} />
+    <View>{real && <><Link title="Booking history" onPress={() => { router.dismissAll(); router.navigate('/(tabs)/moves'); }} /><Link title="Settings" onPress={() => router.push('/account')} /></>}
+      {!real && <><Link title="Safety and trust" onPress={() => router.push('/safety')} /><Link title="Terms of Service" onPress={() => Linking.openURL(TERMS_URL)} /><Link title="Privacy Policy" onPress={() => Linking.openURL(PRIVACY_URL)} /><Link title="Get help" onPress={() => Linking.openURL(`mailto:${SUPPORT_EMAIL}`)} /></>}
       {!a.session && <><Link title="Mover sign in" onPress={() => router.push({ pathname: '/auth', params: { as: 'mover' } })} /><Link title="Join as a mover" onPress={() => router.push('/join')} /><Link title="See the mover side with samples" onPress={async () => { await a.tryMover(); router.dismissAll(); router.replace('/pro'); }} /></>}
       {s.blocked.length > 0 && <Link title={`Unblock ${s.blocked.length} ${s.blocked.length === 1 ? 'mover' : 'movers'}`} onPress={s.unblockAll} />}</View>
     <ErrorLine text={err} />
-    {real && <View style={{ gap: 6 }}><Btn kind="outline" title="Change password" onPress={() => router.push('/change-password')} /><Btn kind="soft" title="Sign out" onPress={() => { a.signOut(); back(); }} /><Pressable accessibilityRole="button" onPress={del} style={{ height: 44, justifyContent: 'center' }}><T bold color={C.red} style={{ textAlign: 'center' }}>Delete my account</T></Pressable></View>}
+    {real && <Btn kind="soft" title="Sign out" onPress={() => { a.signOut(); back(); }} />}
   </ScrollView>;
 }

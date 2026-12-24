@@ -44,6 +44,9 @@ export default function Root() {
       <Stack.Screen name="change-password" options={{ presentation: 'modal' }} />
       <Stack.Screen name="edit-service-areas" options={{ presentation: 'modal', gestureEnabled: false }} />
       <Stack.Screen name="edit-services" options={{ presentation: 'modal', gestureEnabled: false }} />
+      <Stack.Screen name="account" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="archived" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="edit-items" options={{ presentation: 'modal', gestureEnabled: false }} />
       <Stack.Screen name="auth" options={{ presentation: 'modal' }} />
       <Stack.Screen name="join" options={{ presentation: 'modal' }} />
       <Stack.Screen name="pro" options={{ animation: 'fade', gestureEnabled: false }} />

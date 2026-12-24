@@ -1,3 +1,4 @@
+import { onUnreadChange } from '../../lib/badge';
 import { Redirect, Tabs } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
@@ -14,8 +15,8 @@ function useUnreadMessages(on: boolean) {
   useEffect(() => {
     if (!on) { setN(0); return; }
     const check = () => call<{ messages: number }>('/api/customer/unread').then((r) => setN(r.messages ?? 0)).catch(() => {});
-    check(); const t = setInterval(check, 30000), sub = AppState.addEventListener('change', (st) => { if (st === 'active') check(); });
-    return () => { clearInterval(t); sub.remove(); };
+    check(); const t = setInterval(check, 30000), sub = AppState.addEventListener('change', (st) => { if (st === 'active') check(); }), off = onUnreadChange(check);
+    return () => { clearInterval(t); sub.remove(); off(); };
   }, [on]);
   return n;
 }

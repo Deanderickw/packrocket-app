@@ -10,8 +10,10 @@ import { C } from './theme';
 // The bottom bar: a white bar with a curved notch, and a green circle floating in the notch
 // holding the active tab's icon. Both slide to the selected tab together on one spring, and the circle
 // gives a small squeeze as it moves.
-const BAR = 56, BALL = 46, DEPTH = 28, HALF = 50; // bar height, circle size, notch depth, half the notch width
-const GAP = DEPTH - BALL / 2; // the even ring of space between the circle and the notch
+// The circle sits low enough in the notch that the gap down to its label matches the gap
+// between every other icon and its label, so all labels read as one even row.
+const BAR = 56, BALL = 46, DEPTH = 32, HALF = 52; // bar height, circle size, notch depth, half the notch width
+const GAP = 4; // the even ring of space between the circle and the bottom of the notch
 // The bar floats over the screens, so what's behind it shows through the notch and the glass circle.
 // Screens leave this much room at the bottom (the map tab lets the map run underneath).
 export const useTabSpace = () => BAR + useSafeAreaInsets().bottom;

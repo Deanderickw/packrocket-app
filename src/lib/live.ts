@@ -1,6 +1,7 @@
 import { AppState } from 'react-native';
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { call, getSession } from './api';
 import { paint } from './movers';
 import type { Pricing } from './types';
@@ -24,14 +25,32 @@ export type Job = {
   offer_pricing: 'hourly' | 'fixed' | null; offer_total: number | null; offer_rate: number | null; offer_hours: number | null; offer_window: string | null; offer_message: string | null;
   created_at: string; lastMessage: { body: string; senderType: string } | null; unreadCount: number; review?: Review | null;
 };
-export type Thread = { messages: { id: string; sender_type: 'customer' | 'mover'; body: string; created_at: string }[]; lead: { id: string; moverName: string; customerName: string; customerPhone: string; moveDate: string; status?: Status; listingId?: string | null; truckColor?: string; truckFont?: string; truckLine1?: string; truckLine2?: string; moverLogo?: string } };
+export type MsgStatus = 'sent' | 'delivered' | 'read';
+export type Thread = { closed?: boolean; messages: { id: string; sender_type: 'customer' | 'mover'; body: string; created_at: string; status?: MsgStatus }[]; lead: { id: string; moverName: string; customerName: string; customerPhone: string; moveDate: string; status?: Status; listingId?: string | null; truckColor?: string; truckFont?: string; truckLine1?: string; truckLine2?: string; moverLogo?: string } };
 
-// Loads while the screen is on screen, and again every `every` ms.
-export function useLive<T>(load: () => Promise<T>, every = 15000, on = true) {
-  const [data, setData] = useState<T | null>(null), [error, setError] = useState(''), [loading, setLoading] = useState(true);
+// Loads while the screen is on screen, and again every `every` ms. With `keep`, the last result is
+// kept per signed-in account (in memory and on the phone), so the screen opens showing what it had
+// and refreshes quietly instead of going blank. Another account never sees it: the key has the email.
+const kept = new Map<string, unknown>();
+export const keptKey = (name: string) => { const s = getSession(); return s ? `packrocket.cache.${s.role}.${s.email}.${name}` : ''; };
+export function useLive<T>(load: () => Promise<T>, every = 15000, on = true, keep?: string) {
+  const key = keep ? keptKey(keep) : '';
+  const [data, setData] = useState<T | null>(() => (key ? (kept.get(key) as T) ?? null : null)), [error, setError] = useState(''), [loading, setLoading] = useState(true);
   const fn = useRef(load); fn.current = load;
+  const keyRef = useRef(key); keyRef.current = key;
+  useEffect(() => {
+    if (!key || kept.has(key)) { setData(key ? (kept.get(key) as T) : null); return; }
+    setData(null);
+    AsyncStorage.getItem(key).then((v) => { if (v && keyRef.current === key && !kept.has(key)) { const d = JSON.parse(v); kept.set(key, d); setData(d); } }).catch(() => {});
+  }, [key]);
   const run = useCallback(async () => {
-    try { setData(await fn.current()); setError(''); } catch (e: any) { setError(e?.message ?? 'Something went wrong'); }
+    const k = keyRef.current;
+    try {
+      const d = await fn.current();
+      if (k !== keyRef.current) return; // signed into another account meanwhile
+      setData(d); setError('');
+      if (k) { kept.set(k, d); AsyncStorage.setItem(k, JSON.stringify(d)).catch(() => {}); }
+    } catch (e: any) { setError(e?.message ?? 'Something went wrong'); }
     setLoading(false);
   }, []);
   // Refreshes while the screen is open, and again the moment the app comes back to the front.
@@ -58,6 +77,34 @@ export const api = {
   review: (id: string, rating: number, comment: string): Promise<{ review: Review }> => call(`/api/leads/${id}/review`, { body: { email: me(), rating, comment } }),
   reply: (reviewId: string, reply: string): Promise<{ review: Review }> => call(`/api/reviews/${reviewId}/reply`, { body: { email: me(), reply } }),
   moverReviews: (listingId: string): Promise<{ reviews: any[]; averageRating: number; totalReviews: number }> => call(`/api/reviews/${encodeURIComponent(listingId)}`),
+};
+
+// One conversation in the Messages list.
+export type Convo = {
+  id: string; status: Status; moveDate: string; closed: boolean; name: string; listingId: string | null;
+  truckColor: string; truckFont: string; truckLine1: string; truckLine2: string; moverLogo: string;
+  lastMessage: { body: string; senderType: string; createdAt: string } | null; unreadCount: number; archived: boolean;
+};
+export type Prefs = { push: Record<PrefKind, boolean>; email: Record<PrefKind, boolean>; previews: boolean; readReceipts: boolean };
+export type PrefKind = 'messages' | 'requests' | 'offers' | 'bookings' | 'cancellations' | 'reminders' | 'approval' | 'promos';
+export type Stats = {
+  requests: number; booked: number; upcoming: number; completed: number; cancelled: number; declined: number; open: number;
+  conversion: number | null; responseMinutes: number | null; rating: number | null; reviews: number; agreedValue: number;
+  monthly: { month: string; completed: number }[];
+};
+const role = () => getSession()?.role ?? 'customer';
+export const more = {
+  threads: async (): Promise<Convo[]> => (await call<{ threads: Convo[] }>('/api/threads', { query: { role: role() } })).threads,
+  threadState: (id: string, action: 'archive' | 'unarchive' | 'remove') => call(`/api/threads/${id}/state`, { body: { action } }),
+  prefs: async (): Promise<{ prefs: Prefs; required: { email: PrefKind[] } }> => call('/api/prefs', { query: { role: role() } }),
+  savePrefs: async (prefs: Prefs): Promise<Prefs> => (await call<{ prefs: Prefs }>('/api/prefs', { method: 'PUT', body: { role: role(), prefs } })).prefs,
+  addresses: async (): Promise<{ id: string; label: string; address: string }[]> => (await call<{ addresses: any[] }>('/api/addresses')).addresses,
+  addAddress: (label: string, address: string) => call('/api/addresses', { body: { label, address } }),
+  removeAddress: (id: string) => call(`/api/addresses/${id}`, { method: 'DELETE' }),
+  availability: (): Promise<{ capacity: number; unavailable: string[]; full: string[] }> => call('/api/mover/availability'),
+  setDayOff: (day: string, off: boolean) => call('/api/mover/availability', { body: { day, off } }),
+  setCapacity: (capacity: number) => call('/api/mover/capacity', { method: 'PUT', body: { capacity } }),
+  stats: (range: string): Promise<Stats> => call('/api/mover/stats', { query: { range } }),
 };
 
 export const ACTIVE: Status[] = ['booked', 'offered', 'sent'];

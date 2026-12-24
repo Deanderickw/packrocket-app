@@ -24,7 +24,7 @@ function fresh() {
       messages: [{ id: id(), sender_type: 'customer', body: 'Thank you both, everything made it!', created_at: now() }] },
   ];
   return {
-    jobs, photos: [] as string[], serviceIds: null as string[] | null,
+    jobs, photos: [] as string[], serviceIds: null as string[] | null, off: [] as string[], capacity: 1, prefs: null as any, archived: [] as string[], removed: [] as string[],
     area: { towns: [{ name: 'Philadelphia', state: 'PA', lat: 39.9526, lng: -75.1652 }, { name: 'Camden', state: 'NJ', lat: 39.9259, lng: -75.1196 }], moveTypes: { local: true, longDistance: false, interstate: true } } as AreaEdit,
     listing: { Name: 'Otter & Sons (sample)', City: 'Philadelphia', State: 'PA', 'Pricing Type': 'hourly', 'Hourly Rate': 128, 'Starting price': 0, 'Crew Size': 2, Insurance: 'insured', 'Truck Color': '#F2B632', Logo: [] as { url: string }[], 'Hero Photo': [] as { url: string }[], 'Truck Font': 'slab', 'Truck Line 1': 'Otter', 'Truck Line 2': '& Sons', Description: 'Two movers, one truck, and a lot of blankets.', Services: ['Apartments', 'Tight stairs', 'Packing'] } as Record<string, any>,
   };
@@ -69,6 +69,23 @@ export async function demoCall(path: string, opts: { body?: any; form?: any }): 
     return { ok: true, ...S.area };
   }
   if (path === '/api/mover/delete-account') { resetDemoMover(); return { ok: true }; }
+  // Sample mode answers these from the sample jobs above, so every screen can be tried.
+  if (path === '/api/threads') return { ok: true, threads: S.jobs.filter((j) => j.status === 'booked' && !S.removed.includes(j.id)).map((j) => { const last = j.messages[j.messages.length - 1]; return { id: j.id, status: j.status, moveDate: j.move_date, closed: false, name: j.customer_name, listingId: null, truckColor: '', truckFont: '', truckLine1: '', truckLine2: '', moverLogo: '', lastMessage: last ? { body: last.body, senderType: last.sender_type, createdAt: last.created_at } : null, unreadCount: 0, archived: S.archived.includes(j.id) }; }) };
+  const ts = path.match(/^\/api\/threads\/([^/]+)\/state$/);
+  if (ts) { const a = b.action; S.archived = S.archived.filter((x) => x !== ts[1]); if (a === 'archive') S.archived.push(ts[1]); if (a === 'remove') S.removed.push(ts[1]); return { ok: true }; }
+  if (path === '/api/prefs') {
+    const kinds = ['messages', 'requests', 'offers', 'bookings', 'cancellations', 'reminders', 'approval', 'promos'], on = Object.fromEntries(kinds.map((k) => [k, k !== 'promos']));
+    if (opts.body?.prefs) S.prefs = { ...opts.body.prefs, email: { ...opts.body.prefs.email, bookings: true, approval: true } };
+    return { ok: true, prefs: S.prefs ?? { push: { ...on }, email: { ...on }, previews: true, readReceipts: true }, required: { email: ['bookings', 'approval'] } };
+  }
+  if (path === '/api/account/profile') return { ok: true, email: DEMO_EMAIL, name: 'Sample mover', phone: '', business: S.listing.Name, status: 'live', verified: false };
+  if (path === '/api/mover/availability') { if (opts.body) { S.off = b.off ? [...new Set([...S.off, b.day])] : S.off.filter((d) => d !== b.day); return { ok: true }; } return { ok: true, capacity: S.capacity, unavailable: S.off, full: [] }; }
+  if (path === '/api/mover/capacity') { S.capacity = Number(b.capacity) || 1; return { ok: true, capacity: S.capacity }; }
+  if (path === '/api/mover/stats') {
+    const today = new Date().toISOString().slice(0, 10), done = S.jobs.filter((j) => j.status === 'booked' && j.move_date < today), booked = S.jobs.filter((j) => j.status === 'booked');
+    const months = [...Array(6)].map((_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 5 + i); return d.toISOString().slice(0, 7); });
+    return { ok: true, requests: S.jobs.length, booked: booked.length, upcoming: booked.length - done.length, completed: done.length, cancelled: S.jobs.filter((j) => j.status === 'cancelled').length, declined: S.jobs.filter((j) => j.status === 'declined').length, open: S.jobs.filter((j) => j.status === 'sent' || j.status === 'offered').length, conversion: booked.length / S.jobs.length, responseMinutes: 42, rating: 5, reviews: 1, agreedValue: done.reduce((a, j) => a + (Number(j.offer_total) || 0), 0), monthly: months.map((m) => ({ month: m, completed: done.filter((j) => j.move_date.slice(0, 7) === m).length })) };
+  }
   if (!job) throw err('That request is gone.');
   if (m![2] === 'messages') {
     if (opts.body) { job.messages.push({ id: id(), sender_type: 'mover', body: String(b.body), created_at: now() }); return { ok: true }; }

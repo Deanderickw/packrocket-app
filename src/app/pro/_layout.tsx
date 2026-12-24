@@ -1,3 +1,4 @@
+import { onUnreadChange } from '../../lib/badge';
 import { Redirect, Tabs } from 'expo-router';
 import { Alert } from 'react-native';
 import { hasUnsaved, setUnsaved } from '../../lib/unsaved';
@@ -17,8 +18,8 @@ function useUnread(on: boolean) {
   useEffect(() => {
     if (!on) { setN({ requests: 0, messages: 0 }); return; }
     const check = () => call<{ requests: number; messages?: number }>('/api/mover/unread').then((r) => setN({ requests: r.requests ?? 0, messages: r.messages ?? 0 })).catch(() => {});
-    check(); const t = setInterval(check, 30000), sub = AppState.addEventListener('change', (st) => { if (st === 'active') check(); });
-    return () => { clearInterval(t); sub.remove(); };
+    check(); const t = setInterval(check, 30000), sub = AppState.addEventListener('change', (st) => { if (st === 'active') check(); }), off = onUnreadChange(check);
+    return () => { clearInterval(t); sub.remove(); off(); };
   }, [on]);
   return n;
 }
