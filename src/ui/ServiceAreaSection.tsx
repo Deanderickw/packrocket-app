@@ -12,8 +12,8 @@ export function ServiceAreaSection({ m, listingId }: { m: Mover; listingId?: str
   const [area, setArea] = useState<ServiceArea | null>(listingId ? null : sampleArea(m));
   useEffect(() => { if (listingId) loadServiceArea(listingId).then(setArea).catch(() => setArea(sampleArea(m))); }, [listingId]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!area) return null;
-  const hasMap = area.towns.some((t) => t.lat != null) || !!area.base;
-  if (!hasMap && !area.towns.length) return null;
+  const towns = area.towns ?? [], hasMap = towns.some((t) => t.lat != null) || !!area.base;
+  if (!hasMap && !towns.length) return null;
   const open = (list: boolean) => router.push({ pathname: '/service-area/[id]', params: { id: listingId ?? m.id, sample: listingId ? undefined : '1', list: list ? '1' : undefined } });
   return <View style={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 20, gap: 12 }}>
     <H>Service area</H>

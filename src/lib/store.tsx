@@ -1,3 +1,4 @@
+import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useAuth } from './auth';
@@ -13,7 +14,7 @@ const demoMove = (): Move => ({ ...fresh(), date: upcomingDays()[18], from: '142
 
 type Saved = { demo: boolean; place: string; move: Move; kept: string[]; blocked: string[] };
 type Store = Saved & {
-  ready: boolean; movers: Mover[]; loading: boolean; failed: boolean; waking: boolean; within: number; setWithin: (miles: number) => void;
+  ready: boolean; movers: Mover[]; loading: boolean; failed: boolean; waking: boolean; within: number; setWithin: (miles: number) => void; refreshIfStale: () => void;
   setDemo: (d: boolean) => void; search: (p: string) => void; retry: () => void; block: (id: string) => void; unblockAll: () => void;
   edit: (m: Partial<Move>) => void; clearMove: () => void; setItem: (id: string, q: number) => void; keep: (id: string) => boolean;
   send: (moverId: string) => void; decline: () => void; book: () => void; cancel: () => void; say: (t: string) => void;
@@ -45,6 +46,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (id === run.current) { setLive([]); setFailed(true); setLoading(false); setWaking(false); }
   }, []);
   useEffect(() => { if (ready && !s.demo) load(s.place, within); }, [ready, s.demo, s.place, within, load]);
+  // Movers change their cards and prices. Coming back to the app after a minute or more fetches
+  // them again, so customers see what movers last saved.
+  const loadedAt = useRef(0), latest = useRef({ place: s.place, within, demo: s.demo });
+  latest.current = { place: s.place, within, demo: s.demo };
+  useEffect(() => { if (!loading && !failed) loadedAt.current = Date.now(); }, [loading, failed]);
+  const refreshIfStale = useCallback(() => { const l = latest.current; if (!l.demo && Date.now() - loadedAt.current > 60_000) load(l.place, l.within); }, [load]);
+  useEffect(() => { const sub = AppState.addEventListener('change', (st) => { if (st === 'active') refreshIfStale(); }); return () => sub.remove(); }, [refreshIfStale]);
   useEffect(() => setWithin(0), [s.place]);
 
   // Signing out clears this phone's move, shortlist and search, so the next person starts fresh.
@@ -60,7 +68,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const move = (f: (m: Move) => Partial<Move>) => set((p) => ({ ...p, move: { ...p.move, ...f(p.move) } }));
     const msg = (text: string, mine = false) => ({ id: `${Date.now()}-${Math.random()}`, mine, text });
     return {
-      ...s, ready, movers, loading, failed, waking, within, setWithin,
+      ...s, ready, movers, loading, failed, waking, within, setWithin, refreshIfStale,
       setDemo: (demo) => set((p) => p.demo === demo ? p : ({ ...p, demo, kept: [], move: demo ? demoMove() : { ...fresh(), items: p.move.status === 'plan' ? p.move.items : {} } })),
       search: (place) => set((p) => ({ ...p, place })), retry: () => load(s.place, within),
       block: (id) => set((p) => ({ ...p, blocked: [...new Set([...p.blocked, id])], kept: p.kept.filter((x) => x !== id) })),
@@ -85,6 +93,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       say: (t) => { move((m) => ({ messages: [...m.messages, msg(t, true)] })); if (s.demo) later(() => move((m) => m.status === 'booked' ? { messages: [...m.messages, msg('Got it, adding that to the job sheet.')] } : {}), 1800); },
       mover: (id) => movers.find((m) => m.id === id),
     };
-  }, [s, ready, movers, loading, failed, waking, within, load]);
+  }, [s, ready, movers, loading, failed, waking, within, load, refreshIfStale]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

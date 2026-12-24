@@ -24,9 +24,13 @@ export const money = (n: number) => '$' + Math.round(n).toLocaleString('en-US');
 // What this mover costs for this load. null means we cannot say until they quote.
 export function estimate(m: Mover, items: Record<string, number>) {
   const L = measure(items), hours = Math.max(2, L.hours + (m.hourAdjust ?? 0));
-  if (L.count === 0 && m.pricing === 'hourly' && m.rate) return { hours, total: null, label: `${money(m.rate)} an hour`, line: 'Add your items for a total' };
-  if (m.pricing === 'hourly' && m.rate) return { hours, total: m.rate * hours, label: 'About ' + money(m.rate * hours), line: `${money(m.rate)} an hour, about ${hours} hours` };
+  // Card labels: $100/hr, From $100, Free quote, Custom quote. An hourly estimate for the
+  // customer's own items goes in `line` and `total`.
+  if (m.pricing === 'hourly' && m.rate) return L.count === 0
+    ? { hours, total: null, label: `${money(m.rate)}/hr`, line: 'Add your items for an estimate' }
+    : { hours, total: m.rate * hours, label: `${money(m.rate)}/hr`, line: `About ${money(m.rate * hours)} for about ${hours} hours` };
   if (m.pricing === 'start' && m.from) return { hours, total: null, label: 'From ' + money(m.from), line: 'Final price confirmed before you book' };
+  if (m.pricing === 'custom') return { hours, total: null, label: 'Custom quote', line: 'Priced for your move, often after a quick look' };
   return { hours, total: null, label: 'Free quote', line: 'Priced from your item list' };
 }
 const D = (s: string) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };

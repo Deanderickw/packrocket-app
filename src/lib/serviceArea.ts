@@ -28,7 +28,9 @@ export const stateLong = (st: string) => STATES[st] ?? st;
 // The edit list drawn the same way customers see it, for the preview map.
 export const editPreview = (a: AreaEdit): ServiceArea => ({ base: null, radiusMiles: null, towns: a.towns.map((t) => ({ name: t.name, lat: t.lat, lng: t.lng, state: stateLong(t.state) })), states: [...new Set(a.towns.map((t) => stateLong(t.state)))], longDistance: a.moveTypes.longDistance || a.moveTypes.interstate, longDistanceNotes: [], moveTypes: a.moveTypes });
 export function loadServiceArea(id: string) {
-  if (!cache.has(id)) cache.set(id, call<ServiceArea & { ok: boolean }>(`/api/movers/${encodeURIComponent(id)}/service-area`).catch((e) => { cache.delete(id); throw e; }));
+  if (!cache.has(id)) cache.set(id, call<ServiceArea & { ok: boolean }>(`/api/movers/${encodeURIComponent(id)}/service-area`)
+    .then((a) => ({ ...a, base: a.base ?? null, towns: a.towns ?? [], states: a.states ?? [], longDistanceNotes: a.longDistanceNotes ?? [], longDistance: !!a.longDistance }))
+    .catch((e) => { cache.delete(id); throw e; }));
   return cache.get(id)!;
 }
 // Sample movers have no server record: use what the sample says, and nothing more.

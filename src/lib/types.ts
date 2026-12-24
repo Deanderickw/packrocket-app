@@ -1,4 +1,4 @@
-export type Pricing = 'hourly' | 'start' | 'quote';
+export type Pricing = 'hourly' | 'start' | 'quote' | 'custom';
 export type Mover = {
   id: string; name: string; line1: string; line2: string; font: string; fontSize: number;
   /** Logo shown on the truck side instead of lettering, when the mover chose it. */ logo?: string;
@@ -8,7 +8,7 @@ export type Mover = {
   pricing: Pricing; rate?: number; from?: number; hourAdjust?: number;
   rating: number | null; reviews: number | null; miles: number | null;
   city: string; lat: number | null; lng: number | null; area: string;
-  tagline: string; about: string; services: string[]; serviceIds?: string[] | null; coverage?: 'area' | 'radius' | 'farther' | ''; distance?: number | null; photos: string[]; crew: string; replies: string;
+  tagline: string; about: string; services: string[]; serviceIds?: string[] | null; verified?: boolean; look?: 'letters' | 'logo' | 'crew'; coverage?: 'area' | 'radius' | 'farther' | ''; distance?: number | null; photos: string[]; crew: string; replies: string;
   // The mover's own statement. PackRocket does not verify insurance.
   insurance: '' | 'insured' | 'on_request' | 'none';
 };

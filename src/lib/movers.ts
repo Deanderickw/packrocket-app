@@ -48,15 +48,18 @@ const list = (v: any): string[] => Array.isArray(v) ? v : String(v ?? '').split(
 
 export function fromApi(r: Rec): Mover {
   const f = r.fields, name = f.Name || 'Mover', price = Number(f['Starting price']) || 0, rate = Number(f['Hourly Rate']) || 0;
-  const type = f['Pricing Type'] === 'hourly' && rate ? 'hourly' : f['Pricing Type'] === 'start' && price ? 'start' : price && f['Pricing Type'] !== 'quote' ? 'start' : 'quote';
+  const type: Mover['pricing'] = f['Pricing Type'] === 'hourly' && rate ? 'hourly' : f['Pricing Type'] === 'start' && price ? 'start' : f['Pricing Type'] === 'custom' ? 'custom' : price && f['Pricing Type'] !== 'quote' ? 'start' : 'quote';
+  // The card's look is saved apart from the lettering style. Older saves kept the look in Truck Font.
+  const look: Mover['look'] = f['Truck Look'] === 'logo' || f['Truck Look'] === 'crew' || f['Truck Look'] === 'letters' ? f['Truck Look'] : f['Truck Font'] === 'logo' || f['Truck Font'] === 'crew' ? f['Truck Font'] : 'letters';
+  const logoUrl = f.Logo?.[0]?.url, coverUrl = f['Hero Photo']?.[0]?.url, shown = look === 'logo' && !logoUrl ? 'letters' : look === 'crew' && !coverUrl ? 'letters' : look;
   return {
-    id: String(r.id), name, ...paint(String(r.id), name, f['Truck Color'], { font: f['Truck Font'], line1: f['Truck Line 1'], line2: f['Truck Line 2'], logo: f.Logo?.[0]?.url }), badge: f.Logo?.[0]?.url || undefined,
+    id: String(r.id), name, ...paint(String(r.id), name, f['Truck Color'], { font: shown === 'logo' ? 'logo' : f['Truck Font'], line1: f['Truck Line 1'], line2: f['Truck Line 2'], logo: logoUrl }), badge: logoUrl || undefined, look: shown, verified: f['PackRocket Verified'] === true,
     pricing: type, from: price || undefined, rate: rate || undefined, insurance: f.Insurance || '',
     rating: f.Rating ? Number(f.Rating) : null, reviews: null, miles: f._distanceMiles ?? null,
     city: [f.City, f.State].filter(Boolean).join(', '), lat: Number(f.Lat) || null, lng: Number(f.Lng) || null,
     area: list(f['Service Areas']).join(', '), tagline: list(f.Services).slice(0, 3).join(', ') || 'Local movers',
-    about: f.Description || '', services: list(f.Services), serviceIds: Array.isArray(f['Service IDs']) ? f['Service IDs'] : null, coverage: f.Coverage || '', distance: typeof f['Distance Miles'] === 'number' ? f['Distance Miles'] : null, photos: [...(f['Truck Font'] === 'crew' ? [] : f['Hero Photo'] ?? []), ...(f.Photo ?? [])].map((p: any) => p.url).filter(Boolean),
-    cover: f['Truck Font'] === 'crew' ? f['Hero Photo']?.[0]?.url || undefined : undefined,
+    about: f.Description || '', services: list(f.Services), serviceIds: Array.isArray(f['Service IDs']) ? f['Service IDs'] : null, coverage: f.Coverage || '', distance: typeof f['Distance Miles'] === 'number' ? f['Distance Miles'] : null, photos: [...(shown === 'crew' ? [] : f['Hero Photo'] ?? []), ...(f.Photo ?? [])].map((p: any) => p.url).filter(Boolean),
+    cover: shown === 'crew' ? coverUrl : undefined,
     crew: f['Crew Size'] ? `${f['Crew Size']} movers${f['Crew Type'] === 'labor_only' ? ', you supply the truck' : ' and a truck'}` : f['Crew Label'] || '', replies: f['Response Time'] || '',
   };
 }

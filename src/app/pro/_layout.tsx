@@ -1,4 +1,6 @@
 import { Redirect, Tabs } from 'expo-router';
+import { Alert } from 'react-native';
+import { hasUnsaved, setUnsaved } from '../../lib/unsaved';
 import { useAuth } from '../../lib/auth';
 import type { IconName } from '../../ui/icons';
 import { MoverTrouble } from '../../ui/moverExit';
@@ -10,7 +12,15 @@ export default function ProLayout() {
   const { ready, session } = useAuth(), space = useTabSpace();
   if (!ready) return null;
   if (session?.role !== 'mover') return <Redirect href="/" />;
-  return <Tabs tabBar={(p) => <TabBar {...p} icons={ICONS} />} screenOptions={{ headerShown: false, sceneStyle: { paddingBottom: space, backgroundColor: '#fff' } }}>
+  // Leaving the profile editor with unsaved changes asks first.
+  const listeners = ({ navigation, route }: { navigation: any; route: { name: string } }) => ({
+    tabPress: (e: { preventDefault: () => void }) => {
+      if (route.name === 'listing' || !hasUnsaved()) return;
+      e.preventDefault();
+      Alert.alert('Leave without saving?', 'Your profile changes aren\'t saved yet.', [{ text: 'Keep editing', style: 'cancel' }, { text: 'Leave', style: 'destructive', onPress: () => { setUnsaved(false); navigation.navigate(route.name); } }]);
+    },
+  });
+  return <Tabs tabBar={(p) => <TabBar {...p} icons={ICONS} />} screenListeners={listeners} screenOptions={{ headerShown: false, sceneStyle: { paddingBottom: space, backgroundColor: '#fff' } }}>
     <Tabs.Screen name="index" options={{ title: 'Requests' }} />
     <Tabs.Screen name="chats" options={{ title: 'Messages' }} />
     <Tabs.Screen name="listing" options={{ title: 'My profile' }} />

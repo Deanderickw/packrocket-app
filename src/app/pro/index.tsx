@@ -27,7 +27,8 @@ function Checklist({ f }: { f: Record<string, any> }) {
   const steps: [string, boolean][] = [
     ['Pick your truck look', !!(f['Truck Font'] || f['Truck Color'])],
     [photos >= 3 ? 'Photos added' : `Add 3 photos of your truck and crew (${photos} of 3)`, photos >= 3],
-    ['Set how you price', !!(f['Hourly Rate'] || f['Starting price'])],
+    ['Set how you price', !!(f['Hourly Rate'] || f['Starting price'] || f['Pricing Type'] === 'custom')],
+    ['Pick the services you offer', Array.isArray(f['Service IDs']) && f['Service IDs'].length > 0],
     ['Choose what to show about insurance', !!f.Insurance],
     ['Tell customers about your crew', !!String(f.Description ?? '').trim()],
   ];
@@ -45,6 +46,11 @@ export default function Requests() {
   const [fields, setFields] = useState<Record<string, any> | null>(null), sample = session?.accessToken === DEMO_TOKEN;
   useFocusEffect(useCallback(() => { call('/api/movers/by-email', { query: { email: getSession()?.email ?? '' } }).then((r) => setFields(r.record.fields)).catch(() => {}); if (!sample) refresh().catch(() => {}); }, [sample])); // eslint-disable-line react-hooks/exhaustive-deps
   const status = sample ? 'live' : account?.mover?.status;
+  // In-app messages from PackRocket, like "You're approved!". Shown until dismissed.
+  const [notes, setNotes] = useState<{ id: string; kind: string; title: string; body: string; read_at: string | null }[]>([]);
+  useFocusEffect(useCallback(() => { if (!sample) call<{ notifications: typeof notes }>('/api/notifications').then((r) => setNotes(r.notifications ?? [])).catch(() => {}); }, [sample])); // eslint-disable-line react-hooks/exhaustive-deps
+  const approved = notes.filter((n) => n.kind === 'mover_approved' && !n.read_at).slice(0, 1);
+  const dismiss = (nid: string) => { setNotes((l) => l.map((n) => n.id === nid ? { ...n, read_at: new Date().toISOString() } : n)); call('/api/notifications/read', { body: { ids: [nid] } }).catch(() => {}); };
   const jobs = data ?? [], today = new Date().toISOString().slice(0, 10);
   const groups: [string, Job[]][] = [
     ['New requests', jobs.filter((j) => j.status === 'sent')],
@@ -55,7 +61,12 @@ export default function Requests() {
   return <ScrollView style={{ backgroundColor: '#fff' }} refreshControl={<RefreshControl refreshing={false} onRefresh={reload} />} contentContainerStyle={{ paddingBottom: 30 }}>
     <View style={{ backgroundColor: C.green, paddingTop: top + 14, padding: 20 }}><View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}><T color={C.onGreen} numberOfLines={1} style={{ flex: 1 }}>{session?.name || 'Your business'}</T></View><H size={36} color="#fff">{groups[0][1].length ? `${groups[0][1].length} new ${groups[0][1].length === 1 ? 'request' : 'requests'}` : 'Requests'}</H></View>
     {session?.accessToken === DEMO_TOKEN && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FCF0D2', paddingHorizontal: 20, paddingVertical: 12 }}><T size={14} style={{ flex: 1 }}>Sample mode. These customers aren't real, and nothing leaves your phone.</T><T size={14} bold color={C.green} onPress={async () => { await signOut(); router.replace('/'); }}>Leave</T></View>}
-    {status && status !== 'live' && <View style={{ marginHorizontal: 20, marginTop: 20, paddingLeft: 12, borderLeftWidth: 3, borderColor: status === 'in_review' ? '#D99A2B' : C.red, gap: 2 }}><T bold>{status === 'in_review' ? "We're looking over your profile" : "Your profile isn't listed"}</T><T size={14}>{status === 'in_review' ? 'Usually within a day. Customers can see you once it is approved, and we will email you. Finish your profile in the meantime.' : `Questions? Email ${SUPPORT_EMAIL}.`}</T></View>}
+    {approved.map((n) => <View key={n.id} accessibilityLiveRegion="polite" style={{ marginHorizontal: 20, marginTop: 20, padding: 14, borderRadius: 14, borderWidth: 2, borderColor: C.green, flexDirection: 'row', gap: 12 }}>
+      <Icon name="check" color={C.green} /><View style={{ flex: 1, gap: 2 }}><T bold>{n.title}</T><T size={14}>{n.body}</T></View>
+      <Pressable accessibilityRole="button" accessibilityLabel="Dismiss" onPress={() => dismiss(n.id)} hitSlop={8} style={{ width: 32, height: 32, alignItems: 'center', justifyContent: 'center' }}><Icon name="close" size={18} color={C.mut} /></Pressable></View>)}
+    {status && status !== 'live' && <View style={{ marginHorizontal: 20, marginTop: 20, paddingLeft: 12, borderLeftWidth: 3, borderColor: status === 'in_review' ? '#D99A2B' : C.red, gap: 2 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: status === 'in_review' ? '#D99A2B' : C.red }} /><T bold>{status === 'in_review' ? 'Pending approval' : "Your profile isn't listed"}</T></View>
+      <T size={14}>{status === 'in_review' ? "We're looking over your business, usually within a day. Customers can't see you yet. Finish your profile in the meantime, and we'll let you know here and by email when you're approved." : `Questions? Email ${SUPPORT_EMAIL}.`}</T></View>}
     {fields && <Checklist f={fields} />}
     <View style={{ paddingHorizontal: 20 }}>
       {loading && !data ? <ActivityIndicator color={C.green} style={{ marginTop: 40 }} /> : error && !data ? <T color={C.mut} style={{ marginTop: 24 }}>{error}</T>

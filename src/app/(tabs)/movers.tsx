@@ -1,5 +1,5 @@
-import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { estimate, shortDate } from '../../lib/load';
@@ -19,7 +19,7 @@ function Row({ m, note }: { m: Mover; note?: string }) {
   return <Pressable accessibilityRole="button" onPress={() => router.push(`/mover/${m.id}`)} style={{ flexDirection: 'row', gap: 14, alignItems: 'center', paddingVertical: 14, borderBottomWidth: 1, borderColor: C.line }}>
     <Thumb m={m} />
     <View style={{ flex: 1 }}>
-      <View style={{ flexDirection: 'row', gap: 8 }}><T bold numberOfLines={1} style={{ flex: 1 }}>{m.name}</T><Stars m={m} size={15} /></View>
+      <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}><T bold numberOfLines={1} style={{ flexShrink: 1 }}>{m.name}</T>{m.verified && <Icon name="check" size={15} color={C.green} />}<View style={{ flex: 1 }} /><Stars m={m} size={15} /></View>
       <T size={14} color={C.mut} numberOfLines={2}>{m.tagline}</T>
       {m.coverage === 'farther' && <T size={14} color={C.mut}>Farther out{m.distance ? ` · ${Math.round(m.distance)} miles` : ''}</T>}
       {!!note && <T size={14} color="#8A5A00">{note}</T>}
@@ -63,6 +63,7 @@ export default function Movers() {
     if (p.mode === 'List' || p.mode === 'Map') { setMode(p.mode); setQ(p.q ?? ''); router.setParams({ mode: undefined, q: undefined }); }
   }, [p.mode, p.q, p.service]);
   useEffect(() => setIndex(0), [s.demo, s.place, service]);
+  useFocusEffect(useCallback(() => { s.refreshIfStale(); }, [s.refreshIfStale])); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Movers who offer the picked service, near the customer. Without a service, everyone nearby.
   const pool = useMemo(() => (service ? s.movers.filter((m) => offers(m, service)) : s.movers), [s.movers, service]);

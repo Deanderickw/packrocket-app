@@ -49,6 +49,8 @@ export async function demoCall(path: string, opts: { body?: any; form?: any }): 
   if (path === '/api/messages') return { ok: true, messages: S.jobs.map(view) };
   if (path === '/api/movers/by-email') return { ok: true, record: { id: 'demo', fields: { ...S.listing, Photo: S.photos.map((url) => ({ url })) } } };
   if (path === '/api/update-listing') {
+    if (b.truck_look) S.listing['Truck Look'] = b.truck_look;
+    if (b.business_name) S.listing.Name = b.business_name;
     Object.assign(S.listing, { 'Pricing Type': b.pricing_type, 'Hourly Rate': Number(b.hourly_rate) || 0, 'Starting price': Number(b.starting_price) || 0, 'Crew Size': b.crew_size, Insurance: b.insurance_status ?? '', 'Truck Color': b.truck_color, 'Truck Font': b.truck_font, 'Truck Line 1': b.truck_line1, 'Truck Line 2': b.truck_line2, Description: b.description, Services: b.services });
     if (b.sample_cover !== undefined) S.listing['Hero Photo'] = b.sample_cover ? [{ url: b.sample_cover }] : [];
     if (b.sample_logo !== undefined) S.listing.Logo = b.sample_logo ? [{ url: b.sample_logo }] : [];
