@@ -13,10 +13,10 @@ import { TabBar, useTabSpace } from '../../ui/TabBar';
 // New requests the mover hasn't opened yet, for the Requests tab badge. Checked every 30 seconds
 // and whenever the app comes back to the front.
 function useUnread(on: boolean) {
-  const [n, setN] = useState(0);
+  const [n, setN] = useState({ requests: 0, messages: 0 });
   useEffect(() => {
-    if (!on) { setN(0); return; }
-    const check = () => call<{ requests: number }>('/api/mover/unread').then((r) => setN(r.requests ?? 0)).catch(() => {});
+    if (!on) { setN({ requests: 0, messages: 0 }); return; }
+    const check = () => call<{ requests: number; messages?: number }>('/api/mover/unread').then((r) => setN({ requests: r.requests ?? 0, messages: r.messages ?? 0 })).catch(() => {});
     check(); const t = setInterval(check, 30000), sub = AppState.addEventListener('change', (st) => { if (st === 'active') check(); });
     return () => { clearInterval(t); sub.remove(); };
   }, [on]);
@@ -36,7 +36,7 @@ export default function ProLayout() {
       Alert.alert('Leave without saving?', 'Your profile changes aren\'t saved yet.', [{ text: 'Keep editing', style: 'cancel' }, { text: 'Leave', style: 'destructive', onPress: () => { setUnsaved(false); navigation.navigate(route.name); } }]);
     },
   });
-  return <Tabs tabBar={(p) => <TabBar {...p} icons={ICONS} badges={{ index: unread }} />} screenListeners={listeners} screenOptions={{ headerShown: false, sceneStyle: { paddingBottom: space, backgroundColor: '#fff' } }}>
+  return <Tabs tabBar={(p) => <TabBar {...p} icons={ICONS} badges={{ index: unread.requests, chats: unread.messages }} />} screenListeners={listeners} screenOptions={{ headerShown: false, sceneStyle: { paddingBottom: space, backgroundColor: '#fff' } }}>
     <Tabs.Screen name="index" options={{ title: 'Requests' }} />
     <Tabs.Screen name="chats" options={{ title: 'Messages' }} />
     <Tabs.Screen name="listing" options={{ title: 'My profile' }} />

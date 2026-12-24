@@ -24,7 +24,7 @@ export type Job = {
   offer_pricing: 'hourly' | 'fixed' | null; offer_total: number | null; offer_rate: number | null; offer_hours: number | null; offer_window: string | null; offer_message: string | null;
   created_at: string; lastMessage: { body: string; senderType: string } | null; unreadCount: number; review?: Review | null;
 };
-export type Thread = { messages: { id: string; sender_type: 'customer' | 'mover'; body: string; created_at: string }[]; lead: { moverName: string; customerName: string; customerPhone: string; moveDate: string } };
+export type Thread = { messages: { id: string; sender_type: 'customer' | 'mover'; body: string; created_at: string }[]; lead: { id: string; moverName: string; customerName: string; customerPhone: string; moveDate: string; status?: Status; listingId?: string | null; truckColor?: string; truckFont?: string; truckLine1?: string; truckLine2?: string; moverLogo?: string } };
 
 // Loads while the screen is on screen, and again every `every` ms.
 export function useLive<T>(load: () => Promise<T>, every = 15000, on = true) {
@@ -52,6 +52,8 @@ export const api = {
   offer: (id: string, o: { pricing: 'hourly' | 'fixed'; total?: number; rate?: number; hours?: number; window: string; message: string }) => call(`/api/leads/${id}/offer`, { body: { email: me(), ...o } }),
   decline: (id: string) => call(`/api/leads/${id}/decline`, { body: { email: me() } }),
   book: (id: string) => call(`/api/leads/${id}/book`, { body: { email: me() } }),
+  checkout: (id: string) => call<{ ok: boolean; url?: string; booked?: boolean }>(`/api/leads/${id}/checkout`, { body: {} }),
+  confirmPayment: (id: string) => call<{ ok: boolean; booked: boolean; paid?: boolean }>(`/api/leads/${id}/confirm-payment`, { body: {} }),
   cancel: (id: string) => call(`/api/leads/${id}/cancel`, { body: { email: me() } }),
   review: (id: string, rating: number, comment: string): Promise<{ review: Review }> => call(`/api/leads/${id}/review`, { body: { email: me(), rating, comment } }),
   reply: (reviewId: string, reply: string): Promise<{ review: Review }> => call(`/api/reviews/${reviewId}/reply`, { body: { email: me(), reply } }),

@@ -19,7 +19,7 @@ export function signage(name: string) {
 }
 
 // Light text on dark paint, dark text on light paint.
-const lum = (hex: string) => { const n = parseInt(hex.slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; };
+export const lum = (hex: string) => { const n = parseInt(hex.slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; };
 const tintOf = (hex: string) => { const n = parseInt(hex.slice(1), 16), mix = (c: number) => Math.round(c + (255 - c) * 0.82); return `rgb(${mix(n >> 16)},${mix((n >> 8) & 255)},${mix(n & 255)})`; };
 export const TRUCK_COLORS = ['#F2B632', '#2C5BE0', '#CF4427', '#B59CF0', '#F58AB0', '#1F7F8C', '#E2823F', '#10261A'];
 

@@ -57,7 +57,10 @@ export default function Details() {
   const ok = placeOk(move.from, move.fromCity, move.fromState) && placeOk(move.to, move.toCity, move.toState) && !!move.date && L.count > 0 && (demo || (name.trim().length > 1 && phone.replace(/\D/g, '').length >= 10));
   // A real request goes to the mover through the PackRocket server.
   const sendReal = async () => {
-    if (!m) return; setBusy(true); setErr('');
+    if (!m) return;
+    // Never send a request with an empty truck, even straight after signing in.
+    if (measure(move.items).count === 0) { setTried(true); setErr('Your truck is empty. Add items to continue.'); return; }
+    setBusy(true); setErr('');
     try {
       const where = (a: string, n: string) => [a.trim(), n.trim()].filter(Boolean).join(' (') + (n.trim() ? ')' : '');
       const fromAddr = fullAddress(move.from, move.fromCity, move.fromState, move.fromZip), toAddr = fullAddress(move.to, move.toCity, move.toState, move.toZip);

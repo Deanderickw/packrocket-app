@@ -10,8 +10,14 @@ import { call } from './api';
 const KEY = 'packrocket.pushToken';
 
 // Shown even while the app is open, as a banner at the top.
+// A new message in the chat that's already open on screen doesn't pop a banner.
+let openChat: string | null = null;
+export const viewingChat = (lead: string | null) => { openChat = lead; };
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({ shouldPlaySound: true, shouldSetBadge: false, shouldShowBanner: true, shouldShowList: true }),
+  handleNotification: async (n) => {
+    const url = n.request.content.data?.url, here = !!openChat && typeof url === 'string' && url === `/thread?lead=${openChat}`;
+    return { shouldPlaySound: !here, shouldSetBadge: false, shouldShowBanner: !here, shouldShowList: !here };
+  },
 });
 
 export async function pushStatus() {
@@ -45,7 +51,7 @@ export async function disablePush() {
 }
 
 // Tapping a notification opens what it's about. Only PackRocket's own screens are allowed.
-const SAFE = /^\/(job|request)\/[0-9a-f-]{36}$|^\/pro$|^\/moves$/i;
+const SAFE = /^\/(job|request)\/[0-9a-f-]{36}$|^\/(thread|booked)\?lead=[0-9a-f-]{36}$|^\/pro$|^\/moves$/i;
 function open(url?: unknown) { if (typeof url === 'string' && SAFE.test(url)) router.push(url as any); }
 export function listenForTaps() {
   if (Platform.OS === 'web') return () => {};
