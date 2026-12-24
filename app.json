@@ -43,7 +43,13 @@
         }
       ],
       "expo-web-browser",
-      "expo-apple-authentication"
+      "expo-apple-authentication",
+      [
+        "expo-notifications",
+        {
+          "color": "#00853E"
+        }
+      ]
     ],
     "owner": "deanderickw",
     "extra": {

@@ -1,3 +1,4 @@
+import { enablePush, pushStatus } from '../../lib/push';
 import { router, useFocusEffect } from 'expo-router';
 import { SUPPORT_EMAIL } from '../../lib/links';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from 'react-native';
@@ -46,6 +47,9 @@ export default function Requests() {
   const [fields, setFields] = useState<Record<string, any> | null>(null), sample = session?.accessToken === DEMO_TOKEN;
   useFocusEffect(useCallback(() => { call('/api/movers/by-email', { query: { email: getSession()?.email ?? '' } }).then((r) => setFields(r.record.fields)).catch(() => {}); if (!sample) refresh().catch(() => {}); }, [sample])); // eslint-disable-line react-hooks/exhaustive-deps
   const status = sample ? 'live' : account?.mover?.status;
+  // Movers hear about new requests and bookings by push. Ask on this screen, once, with a reason.
+  const [pushAsk, setPushAsk] = useState(false);
+  useEffect(() => { if (!sample) pushStatus().then((st) => setPushAsk(st === 'undetermined')).catch(() => {}); }, [sample]);
   // In-app messages from PackRocket, like "You're approved!". Shown until dismissed.
   const reloadNotes = useRef(() => {});
   const [notes, setNotes] = useState<{ id: string; kind: string; title: string; body: string; read_at: string | null }[]>([]);
@@ -66,6 +70,10 @@ export default function Requests() {
   return <ScrollView style={{ backgroundColor: '#fff' }} refreshControl={<RefreshControl refreshing={false} onRefresh={reload} />} contentContainerStyle={{ paddingBottom: 30 }}>
     <View style={{ backgroundColor: C.green, paddingTop: top + 14, padding: 20 }}><View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}><T color={C.onGreen} numberOfLines={1} style={{ flex: 1 }}>{session?.name || 'Your business'}</T></View><H size={36} color="#fff">{groups[0][1].length ? `${groups[0][1].length} new ${groups[0][1].length === 1 ? 'request' : 'requests'}` : 'Requests'}</H></View>
     {session?.accessToken === DEMO_TOKEN && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FCF0D2', paddingHorizontal: 20, paddingVertical: 12 }}><T size={14} style={{ flex: 1 }}>Sample mode. These customers aren't real, and nothing leaves your phone.</T><T size={14} bold color={C.green} onPress={async () => { await signOut(); router.replace('/'); }}>Leave</T></View>}
+    {pushAsk && <View style={{ marginHorizontal: 20, marginTop: 20, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: C.border, gap: 10 }}>
+      <View style={{ flexDirection: 'row', gap: 12 }}><Icon name="bell" color={C.green} /><View style={{ flex: 1, gap: 2 }}><T bold>Get notified about new requests</T><T size={14} color={C.mut}>We'll let you know the moment a customer sends a request, messages you or books you.</T></View></View>
+      <View style={{ flexDirection: 'row', gap: 10 }}><Pressable accessibilityRole="button" onPress={async () => { await enablePush(true); setPushAsk(false); }} style={{ flex: 1, height: 44, borderRadius: 12, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center' }}><T bold color="#fff">Turn on notifications</T></Pressable><Pressable accessibilityRole="button" onPress={() => setPushAsk(false)} style={{ height: 44, paddingHorizontal: 14, justifyContent: 'center' }}><T bold color={C.mut}>Not now</T></Pressable></View>
+    </View>}
     {approved.map((n) => <Pressable key={n.id} accessibilityLiveRegion="polite" accessibilityRole="button" onPress={() => { const first = jobs.find((j) => j.status === 'sent' && !j.mover_seen_at) ?? jobs.find((j) => j.status === 'sent'); dismiss(n.id); if (n.kind === 'new_request' && first) router.push(`/job/${first.id}`); }} style={{ marginHorizontal: 20, marginTop: 20, padding: 14, borderRadius: 14, borderWidth: 2, borderColor: C.green, flexDirection: 'row', gap: 12 }}>
       <Icon name={n.kind === 'new_request' ? 'truck' : 'check'} color={C.green} /><View style={{ flex: 1, gap: 2 }}><T bold>{n.title}</T><T size={14}>{n.body}</T></View>
       <Pressable accessibilityRole="button" accessibilityLabel="Dismiss" onPress={() => dismiss(n.id)} hitSlop={8} style={{ width: 32, height: 32, alignItems: 'center', justifyContent: 'center' }}><Icon name="close" size={18} color={C.mut} /></Pressable></Pressable>)}

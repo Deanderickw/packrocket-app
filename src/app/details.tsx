@@ -1,3 +1,4 @@
+import { enablePush } from '../lib/push';
 import { formatPhone, toE164 } from '../lib/phone';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -63,6 +64,7 @@ export default function Details() {
       const j = await call('/api/leads', { body: { moverId: m.id, customerName: name.trim(), customerPhone: toE164(phone) || phone.trim(), customerEmail: getSession()?.email, moveDate: move.date, preferredTime: move.window, pickupAddress: where(fromAddr, move.fromNote), dropoffAddress: where(toAddr, move.toNote), homeSize: `${L.count} items, ${L.pct}% of a 16 ft truck`, notes: move.note.trim() || undefined, items: move.items } });
       router.dismissTo('/');
       if (j.leadId) router.push(`/request/${j.leadId}`); else router.push('/moves');
+      enablePush(true); // iOS asks once, so they hear when the mover answers
     } catch (e: any) { setErr(e.message); }
     setBusy(false);
   };
