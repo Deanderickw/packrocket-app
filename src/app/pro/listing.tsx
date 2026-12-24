@@ -1,6 +1,6 @@
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { call, getSession } from '../../lib/api';
@@ -20,14 +20,18 @@ export default function Listing() {
   const { top } = useSafeAreaInsets(), a = useAuth(), email = getSession()?.email ?? '';
   const [id, setId] = useState(''), [name, setName] = useState(a.session?.name ?? ''), [photos, setPhotos] = useState<string[]>([]), [f, setF] = useState<Form | null>(null);
   const [busy, setBusy] = useState(''), [err, setErr] = useState(''), [saved, setSaved] = useState(false), [loadErr, setLoadErr] = useState(''), [attempt, setAttempt] = useState(0);
-  const signOut = useMoverSignOut();
+  const signOut = useMoverSignOut(), tries = useRef(0);
   useEffect(() => {
     setLoadErr('');
     call('/api/movers/by-email', { query: { email } }).then((r) => {
       const x = r.record.fields, m = fromApi(r.record);
       setId(r.record.id); setName(m.name); setPhotos((x.Photo ?? []).map((p: { url: string }) => p.url));
       setF({ pricing: m.pricing, rate: m.rate ? String(m.rate) : '', start: m.from ? String(m.from) : '', crew: x['Crew Size'] ? String(x['Crew Size']) : '', insurance: m.insurance, color: x['Truck Color'] || m.color, side: x['Truck Font'] === 'crew' && x['Hero Photo']?.[0]?.url ? 'crew' : x['Truck Font'] === 'logo' && x.Logo?.[0]?.url ? 'logo' : 'letters', logo: x.Logo?.[0]?.url ?? '', cover: x['Hero Photo']?.[0]?.url ?? '', letters: (x['Truck Font'] && !['logo', 'crew'].includes(x['Truck Font']) ? x['Truck Font'] : paint(r.record.id, m.name).letterKey) as LetterKey, line1: x['Truck Line 1'] || signage(m.name).line1, line2: x['Truck Line 1'] ? x['Truck Line 2'] || '' : signage(m.name).line2, description: m.about, services: m.services.join(', ') });
-    }).catch((e) => setLoadErr(e.message));
+    }).catch((e) => {
+      // A brand-new mover's profile can take a moment to appear. Look again a few times before showing a problem.
+      if (e?.status === 404 && tries.current < 3) { tries.current++; setTimeout(() => setAttempt((n) => n + 1), 1500); return; }
+      setLoadErr(e?.status === 404 ? "We can't find your mover profile yet. Try again in a moment, or sign out and back in." : e.message);
+    });
   }, [email, attempt]);
   const set = <K extends keyof Form>(k: K, v: Form[K]) => { setF((p) => p && { ...p, [k]: v }); setSaved(false); };
   const save = async () => {

@@ -1,5 +1,6 @@
 // US phone numbers, typed and shown as (251) 123-4567 and saved as +12511234567.
-const digitsOf = (v: string) => { const d = v.replace(/\D/g, ''); return (d.length === 11 && d[0] === '1' ? d.slice(1) : d).slice(0, 10); };
+// US area codes never start with 0 or 1, so a leading 1 is the country code (+1) and is dropped.
+const digitsOf = (v: string) => v.replace(/\D/g, '').replace(/^[01]+/, '').slice(0, 10);
 
 // Formats as the person types. `before` is the value before this keystroke, so deleting a
 // bracket, space or dash removes the digit in front of it instead of getting stuck.
