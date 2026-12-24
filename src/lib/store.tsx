@@ -30,7 +30,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const later = (f: () => void, ms: number) => { timers.current.push(setTimeout(f, ms)); };
 
   useEffect(() => {
-    AsyncStorage.getItem(KEY).then((v) => { if (v) { const p = JSON.parse(v) as Saved; if (p.move.status === 'sent' && p.demo) p.move = { ...p.move, status: 'plan', moverId: null }; set({ ...p, blocked: p.blocked ?? [] }); } }).catch(() => {}).finally(() => setReady(true));
+    AsyncStorage.getItem(KEY).then((v) => { if (v) { const p = JSON.parse(v) as Saved; if (p.move.status === 'sent' && p.demo) p.move = { ...p.move, status: 'plan', moverId: null }; set(p.demo ? { ...p, demo: false, kept: [], move: fresh(), blocked: p.blocked ?? [] } : { ...p, blocked: p.blocked ?? [] }); } }).catch(() => {}).finally(() => setReady(true));
     const t = timers.current; return () => t.forEach(clearTimeout);
   }, []);
   useEffect(() => { if (ready) AsyncStorage.setItem(KEY, JSON.stringify(s)).catch(() => {}); }, [s, ready]);

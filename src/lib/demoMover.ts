@@ -72,7 +72,7 @@ export async function demoCall(path: string, opts: { body?: any; form?: any }): 
   // Sample mode answers these from the sample jobs above, so every screen can be tried.
   if (path === '/api/threads') return { ok: true, threads: S.jobs.filter((j) => j.status === 'booked' && !S.removed.includes(j.id)).map((j) => { const last = j.messages[j.messages.length - 1]; return { id: j.id, status: j.status, moveDate: j.move_date, closed: false, name: j.customer_name, listingId: null, truckColor: '', truckFont: '', truckLine1: '', truckLine2: '', moverLogo: '', lastMessage: last ? { body: last.body, senderType: last.sender_type, createdAt: last.created_at } : null, unreadCount: 0, archived: S.archived.includes(j.id) }; }) };
   const ts = path.match(/^\/api\/threads\/([^/]+)\/state$/);
-  if (ts) { const a = b.action; S.archived = S.archived.filter((x) => x !== ts[1]); if (a === 'archive') S.archived.push(ts[1]); if (a === 'remove') S.removed.push(ts[1]); return { ok: true }; }
+  if (ts) { const a = b.action; S.archived = S.archived.filter((x) => x !== ts[1]); if (a === 'archive') S.archived.push(ts[1]); if (a === 'remove') S.removed.push(ts[1]); if (a === 'remove_history') S.jobs = S.jobs.filter((j) => j.id !== ts[1]); return { ok: true }; }
   if (path === '/api/prefs') {
     const kinds = ['messages', 'requests', 'offers', 'bookings', 'cancellations', 'reminders', 'approval', 'promos'], on = Object.fromEntries(kinds.map((k) => [k, k !== 'promos']));
     if (opts.body?.prefs) S.prefs = { ...opts.body.prefs, email: { ...opts.body.prefs.email, bookings: true, approval: true } };

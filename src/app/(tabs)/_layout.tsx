@@ -24,10 +24,10 @@ export default function TabLayout() {
   const { ready, session } = useAuth(), space = useTabSpace(), unread = useUnreadMessages(ready && session?.role === 'customer' && session.accessToken !== DEMO_TOKEN);
   if (!ready) return null;
   if (session?.role === 'mover') return <Redirect href="/pro" />;
-  return <Tabs tabBar={(p) => <TabBar {...p} icons={ICONS} badges={{ inbox: unread }} />} screenOptions={{ headerShown: false, sceneStyle: { paddingBottom: space, backgroundColor: '#fff' } }}>
+  return <Tabs tabBar={(p) => <TabBar {...p} icons={ICONS} badges={{ inbox: unread }} />} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: '#fff' } }}>
     <Tabs.Screen name="index" options={{ title: 'Home' }} />
-    {/* Movers handles its own bottom room, so the map can run under the bar. */}
-    <Tabs.Screen name="movers" options={{ title: 'Movers', sceneStyle: { paddingBottom: 0, backgroundColor: '#fff' } }} />
+    {/* Every tab leaves its own room at the bottom, so the page shows through the notch, like the map. */}
+    <Tabs.Screen name="movers" options={{ title: 'Movers' }} />
     <Tabs.Screen name="items" options={{ title: 'My stuff' }} />
     <Tabs.Screen name="moves" options={{ title: 'Moves' }} />
     <Tabs.Screen name="inbox" options={{ title: 'Messages' }} />

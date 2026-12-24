@@ -1,4 +1,5 @@
 import { disablePush } from './push';
+import { forgetAccount } from './live';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ApiError, call, getSession, loadSession, onSession, setSession, type Role, type Session } from './api';
@@ -102,7 +103,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return start({ ...t, name: j.name }, 'mover');
       },
       tryMover: async () => { resetDemoMover(); keep(demoAccount); await setSession({ role: 'mover', email: DEMO_EMAIL, name: 'Otter & Sons (sample)', accessToken: DEMO_TOKEN, refreshToken: '' }); },
-      signOut: async () => { await disablePush(); await setSession(null); },
+      signOut: async () => { const was = session?.email; await disablePush(); await setSession(null); if (was) await forgetAccount(was); },
       deleteAccount: async () => {
         const s = getSession(); if (!s) return;
         await disablePush();

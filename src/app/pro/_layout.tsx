@@ -23,7 +23,7 @@ function useUnread(on: boolean) {
   }, [on]);
   return n;
 }
-const ICONS: Record<string, IconName> = { index: 'deck', chats: 'chat', listing: 'user' };
+const ICONS: Record<string, IconName> = { index: 'home', requests: 'deck', calendar: 'cal', chats: 'chat', listing: 'user' };
 // The mover side of the app. Only a signed-in mover gets here.
 export default function ProLayout() {
   const { ready, session } = useAuth(), space = useTabSpace(), unread = useUnread(ready && session?.role === 'mover' && session.accessToken !== DEMO_TOKEN);
@@ -37,8 +37,10 @@ export default function ProLayout() {
       Alert.alert('Leave without saving?', 'Your profile changes aren\'t saved yet.', [{ text: 'Keep editing', style: 'cancel' }, { text: 'Leave', style: 'destructive', onPress: () => { setUnsaved(false); navigation.navigate(route.name); } }]);
     },
   });
-  return <Tabs tabBar={(p) => <TabBar {...p} icons={ICONS} badges={{ index: unread.requests, chats: unread.messages }} />} screenListeners={listeners} screenOptions={{ headerShown: false, sceneStyle: { paddingBottom: space, backgroundColor: '#fff' } }}>
-    <Tabs.Screen name="index" options={{ title: 'Requests' }} />
+  return <Tabs tabBar={(p) => <TabBar {...p} icons={ICONS} badges={{ requests: unread.requests, chats: unread.messages }} />} screenListeners={listeners} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: '#fff' } }}>
+    <Tabs.Screen name="index" options={{ title: 'Home' }} />
+    <Tabs.Screen name="requests" options={{ title: 'Requests' }} />
+    <Tabs.Screen name="calendar" options={{ title: 'Calendar' }} />
     <Tabs.Screen name="chats" options={{ title: 'Messages' }} />
     <Tabs.Screen name="listing" options={{ title: 'My profile' }} />
   </Tabs>;

@@ -6,7 +6,7 @@ import { C } from './theme';
 
 // The pieces every settings screen shares: a header with Back, grouped rows, and switches.
 export function Screen({ title, children, onBack = back }: { title: string; children: ReactNode; onBack?: () => void }) {
-  return <ScrollView keyboardShouldPersistTaps="handled" style={{ backgroundColor: '#fff' }} contentContainerStyle={{ padding: 20, paddingTop: 18, paddingBottom: 48, gap: 22 }}>
+  return <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive" style={{ backgroundColor: '#fff' }} contentContainerStyle={{ padding: 20, paddingTop: 18, paddingBottom: 48, gap: 22 }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><Round icon="back" label="Back" onPress={onBack} /><H size={28} style={{ flex: 1 }} numberOfLines={1}>{title}</H></View>
     {children}
   </ScrollView>;

@@ -32,6 +32,11 @@ export type Thread = { closed?: boolean; messages: { id: string; sender_type: 'c
 // kept per signed-in account (in memory and on the phone), so the screen opens showing what it had
 // and refreshes quietly instead of going blank. Another account never sees it: the key has the email.
 const kept = new Map<string, unknown>();
+// On sign-out: forget everything kept for that account (messages, requests, stats), on the phone too.
+export async function forgetAccount(email: string) {
+  for (const k of [...kept.keys()]) if (k.includes(`.${email}.`)) kept.delete(k);
+  try { const keys = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith('packrocket.cache.') && k.includes(`.${email}.`)); if (keys.length) await AsyncStorage.multiRemove(keys); } catch {}
+}
 export const keptKey = (name: string) => { const s = getSession(); return s ? `packrocket.cache.${s.role}.${s.email}.${name}` : ''; };
 export function useLive<T>(load: () => Promise<T>, every = 15000, on = true, keep?: string) {
   const key = keep ? keptKey(keep) : '';
@@ -90,12 +95,12 @@ export type PrefKind = 'messages' | 'requests' | 'offers' | 'bookings' | 'cancel
 export type Stats = {
   requests: number; booked: number; upcoming: number; completed: number; cancelled: number; declined: number; open: number;
   conversion: number | null; responseMinutes: number | null; rating: number | null; reviews: number; agreedValue: number;
-  monthly: { month: string; completed: number }[];
+  monthly: { month: string; completed: number; requests?: number; booked?: number }[];
 };
 const role = () => getSession()?.role ?? 'customer';
 export const more = {
   threads: async (): Promise<Convo[]> => (await call<{ threads: Convo[] }>('/api/threads', { query: { role: role() } })).threads,
-  threadState: (id: string, action: 'archive' | 'unarchive' | 'remove') => call(`/api/threads/${id}/state`, { body: { action } }),
+  threadState: (id: string, action: 'archive' | 'unarchive' | 'remove' | 'remove_history') => call(`/api/threads/${id}/state`, { body: { action } }),
   prefs: async (): Promise<{ prefs: Prefs; required: { email: PrefKind[] } }> => call('/api/prefs', { query: { role: role() } }),
   savePrefs: async (prefs: Prefs): Promise<Prefs> => (await call<{ prefs: Prefs }>('/api/prefs', { method: 'PUT', body: { role: role(), prefs } })).prefs,
   addresses: async (): Promise<{ id: string; label: string; address: string }[]> => (await call<{ addresses: any[] }>('/api/addresses')).addresses,

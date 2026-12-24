@@ -1,3 +1,4 @@
+import { useTabSpace } from '../../ui/TabBar';
 import { SERVICES } from '../../lib/services';
 import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
@@ -14,7 +15,7 @@ import { C } from '../../ui/theme';
 
 const JOBS = SERVICES.filter((x) => x.featured);
 export default function Home() {
-  const { top } = useSafeAreaInsets(), { width } = useWindowDimensions(), s = useStore(), { move } = s, L = measure(move.items);
+  const { top } = useSafeAreaInsets(), space = useTabSpace(), { width } = useWindowDimensions(), s = useStore(), { move } = s, L = measure(move.items);
   const landed = useLanded(), { session } = useAuth();
   // A signed-in customer's real booking and requests come from PackRocket's server, so they show
   // up after reopening the app, signing in again or switching accounts. Sample mode stays on the phone.
@@ -29,7 +30,7 @@ export default function Home() {
   // Before there's a date, the header follows where they are in planning instead of counting down.
   const title = status === 'plan' && !dated ? (L.count ? 'Pick your moving day' : "Let's plan your move") : booked || status === 'plan' ? (left > 0 ? `${left} days to go` : left === 0 ? 'Today is the day' : 'Pick a new date') : status === 'sent' ? 'Request sent' : 'You have an offer';
   const main: [string, () => void] = booked ? ['Message mover', () => router.push(rb ? { pathname: '/thread', params: { lead: rb.id } } : '/thread')] : ro ? [ro.status === 'offered' ? 'See the offer' : 'View request', () => router.push(`/request/${ro.id}`)] : status !== 'plan' ? [status === 'offer' ? 'See the offer' : 'View request', () => router.push('/offer')] : !L.count ? ['Add my stuff', () => router.push('/items')] : !dated ? ['Pick a date', () => router.push('/details')] : ['Find my mover', () => router.push('/movers')];
-  return <ScrollView style={{ backgroundColor: '#fff' }} contentContainerStyle={{ paddingBottom: 28 }} bounces={false}><StatusBar style="light" />
+  return <ScrollView style={{ backgroundColor: '#fff' }} contentContainerStyle={{ paddingBottom: space + 28 }} bounces={false}><StatusBar style="light" />
     <View style={{ backgroundColor: C.green, paddingTop: top + 6 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16 }}><Image source={require('../../../assets/logo.png')} accessibilityLabel="PackRocket" style={{ height: 28, width: 112, opacity: landed ? 1 : 0 }} resizeMode="contain" /><View style={{ flexDirection: 'row', gap: 8 }}><Round icon="bell" label="Updates" onPress={() => router.push('/updates')} bg="rgba(0,0,0,.18)" color="#fff" />{session ? <Round icon="user" label="Profile" onPress={() => router.push('/settings')} bg="rgba(0,0,0,.18)" color="#fff" /> : <Pressable accessibilityRole="button" onPress={() => router.push('/auth')} style={{ height: 44, borderRadius: 99, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: 'rgba(0,0,0,.18)' }}><T bold color="#fff">Sign in</T></Pressable>}</View></View>
       <View style={{ paddingHorizontal: 20, paddingTop: 10 }}><H size={40} color="#fff">{title}</H><T size={17} color={C.onGreen} style={{ marginTop: 6 }}>{booked ? `Booked · ${mine!.name} arrives ${shortDate(date)}${win ? `, ${win}` : ''}${price ? ` · ${money(price)}` : ''}` : !dated ? (L.count ? `${L.count} items, ${L.pct}% of a 16 ft truck. Saved on this phone.` : 'Add your stuff to see what fits, then find a crew.') : stairs ? `${move.fromNote.split(',')[0] || move.from} to ${move.toNote.split(',')[0] || move.to}, ${shortDate(move.date)}` : `Moving ${shortDate(move.date)}`}</T></View>

@@ -3,10 +3,10 @@ import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { api, more, useLive, type Job } from '../../lib/live';
 import { shortDate } from '../../lib/load';
-import { ErrorLine, StatusChip } from '../../ui/form';
-import { H, Round, T, tap } from '../../ui/kit';
-import { Group, Row, Screen, Toggle } from '../../ui/settingsKit';
-import { C } from '../../ui/theme';
+import { ErrorLine, StatusChip } from '../form';
+import { H, Round, T, tap } from '../kit';
+import { Group, Row, Toggle } from '../settingsKit';
+import { C } from '../theme';
 
 const iso = (d: Date) => d.toLocaleDateString('en-CA');
 const DOW = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
@@ -14,7 +14,7 @@ const where = (j: Job) => (j.pickup_address ?? '').split(',').slice(0, 2).join('
 
 // Booked moves (paid) on a month calendar, open requests kept apart, days off, and how many
 // moves the business can run in a day. Customers can't pick a day off or a full day.
-export default function Calendar() {
+export function MoverCalendar() {
   const jobs = useLive(api.jobs, 30000, true, 'jobs'), av = useLive(more.availability, 60000, true, 'availability');
   const [month, setMonth] = useState(() => { const d = new Date(); d.setDate(1); return d; }), [picked, setPicked] = useState(iso(new Date())), [err, setErr] = useState('');
   const today = iso(new Date());
@@ -31,7 +31,7 @@ export default function Calendar() {
   const dayJobs = onDay(picked), dayPending = pending.filter((j) => j.move_date === picked);
   const upcoming = booked.filter((j) => j.move_date >= today).sort((a, b) => a.move_date.localeCompare(b.move_date));
   const JobLine = ({ j }: { j: Job }) => <Row title={`${j.customer_name}`} sub={`${shortDate(j.move_date)}${j.offer_window || j.preferred_time ? ` · ${j.offer_window || j.preferred_time}` : ''}${where(j) ? ` · ${where(j)}` : ''}`} right={<StatusChip status={j.status} mover />} onPress={() => router.push(`/job/${j.id}`)} />;
-  return <Screen title="Calendar">
+  return <View style={{ gap: 22 }}>
     <View style={{ gap: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         <Round icon="back" label="Previous month" onPress={() => shift(-1)} size={38} />
@@ -62,6 +62,7 @@ export default function Calendar() {
       {dayJobs.map((j) => <JobLine key={j.id} j={j} />)}
       {dayPending.map((j) => <JobLine key={j.id} j={j} />)}
       {!dayJobs.length && !dayPending.length && <Row title="Nothing scheduled" />}
+      {dayJobs.length > cap && <Row title="Scheduling conflict" sub={`${dayJobs.length} booked moves, but you set ${cap} ${cap === 1 ? 'move' : 'moves'} a day. Message a customer or raise your daily limit.`} right={<T bold color={C.red}>!</T>} />}
       {picked >= today && <Row title="Available this day" sub={off.has(picked) ? "Customers can't pick this day" : dayJobs.length >= cap ? 'Full: your crews are booked' : 'Customers can request this day'} right={<Toggle label="Available this day" value={!off.has(picked)} onChange={(v) => setOff(picked, !v)} />} />}
     </Group>
     <ErrorLine text={err} />
@@ -73,8 +74,8 @@ export default function Calendar() {
     <Group title="Upcoming moves">
       {upcoming.length ? upcoming.map((j) => <JobLine key={j.id} j={j} />) : <Row title={jobs.data ? 'No booked moves yet' : 'Loading…'} sub={jobs.data ? 'A move shows here once the customer pays the booking fee.' : undefined} />}
     </Group>
-    <Group title="Waiting on you or the customer">
+    <Group title="Pending requests (not booked yet)">
       {pending.length ? pending.map((j) => <JobLine key={j.id} j={j} />) : <Row title="No open requests" />}
     </Group>
-  </Screen>;
+  </View>;
 }

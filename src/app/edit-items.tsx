@@ -8,5 +8,5 @@ import { ItemsEditor } from '../ui/ItemsEditor';
 export default function EditItems() {
   const s = useStore(), before = useRef(s.move.items);
   const cancel = () => { s.edit({ items: before.current }); back(); };
-  return <ItemsEditor onCancel={cancel} footer={(n) => <Btn title={n ? `Done, ${n} ${n === 1 ? 'item' : 'items'} in the truck` : 'Add an item to continue'} disabled={!n} onPress={back} />} />;
+  return <ItemsEditor sheet onCancel={cancel} footer={(n) => <Btn title={n ? `Done, ${n} ${n === 1 ? 'item' : 'items'} in the truck` : 'Add an item to continue'} disabled={!n} onPress={back} />} />;
 }
