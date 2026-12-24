@@ -1,13 +1,19 @@
+import { useState } from 'react';
 import { Pressable, TextInput, View, type KeyboardTypeOptions, type TextInputProps } from 'react-native';
+import { formatPhone } from '../lib/phone';
 import { Icon, T, tap } from './kit';
 import { C } from './theme';
 
-export function Field({ label, value, onChange, placeholder, lines, keyboard, secure, auto, hint, ...rest }: { label: string; value: string; onChange: (s: string) => void; placeholder?: string; lines?: number; keyboard?: KeyboardTypeOptions; secure?: boolean; auto?: TextInputProps['autoComplete']; hint?: string } & Pick<TextInputProps, 'autoCapitalize' | 'textContentType' | 'returnKeyType' | 'onSubmitEditing'>) {
+export function Field({ label, value, onChange, placeholder, lines, keyboard, secure, auto, hint, phone, error, ...rest }: { label: string; value: string; onChange: (s: string) => void; placeholder?: string; lines?: number; keyboard?: KeyboardTypeOptions; secure?: boolean; auto?: TextInputProps['autoComplete']; hint?: string; phone?: boolean; error?: string } & Pick<TextInputProps, 'autoCapitalize' | 'textContentType' | 'returnKeyType' | 'onSubmitEditing'>) {
+  // Passwords start hidden; the eye shows them. Phone numbers format as they're typed: (251) 123-4567.
+  const [shown, setShown] = useState(false), hidden = !!secure && !shown;
+  const change = phone ? (v: string) => onChange(formatPhone(v, value)) : onChange;
   return <View style={{ gap: 5 }}>
     <T size={15} bold>{label}</T>
-    <TextInput accessibilityLabel={label} value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor="#6F7F76" multiline={!!lines} keyboardType={keyboard} secureTextEntry={secure} autoComplete={auto} autoCorrect={!secure && keyboard !== 'email-address'} {...rest}
-      style={{ fontSize: 16, color: C.ink, borderWidth: 1, borderColor: '#BCCBC2', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, minHeight: lines ? lines * 24 + 24 : 50, textAlignVertical: 'top' }} />
-    {!!hint && <T size={14} color={C.mut}>{hint}</T>}
+    <View><TextInput accessibilityLabel={label} value={value} onChangeText={change} placeholder={placeholder ?? (phone ? '(251) 123-4567' : undefined)} placeholderTextColor="#6F7F76" multiline={!!lines} keyboardType={phone ? 'phone-pad' : keyboard} secureTextEntry={hidden} autoComplete={phone ? 'tel' : auto} {...(phone ? { textContentType: 'telephoneNumber' as const, maxLength: 14 } : {})} autoCorrect={!secure && !phone && keyboard !== 'email-address'} {...rest}
+      style={{ fontSize: 16, color: C.ink, borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, paddingRight: secure ? 52 : 14, paddingVertical: 12, minHeight: lines ? lines * 24 + 24 : 50, textAlignVertical: 'top', borderColor: error ? '#B3261E' : '#BCCBC2' }} />
+      {secure && <Pressable accessibilityRole="button" accessibilityLabel={shown ? 'Hide password' : 'Show password'} onPress={() => setShown(!shown)} hitSlop={6} style={{ position: 'absolute', right: 4, top: 3, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Icon name={shown ? 'eye-off' : 'eye'} size={21} color={C.mut} /></Pressable>}</View>
+    {!!error ? <T size={14} color="#B3261E">{error}</T> : !!hint && <T size={14} color={C.mut}>{hint}</T>}
   </View>;
 }
 export function Choice({ title, sub, on, onPress }: { title: string; sub?: string; on: boolean; onPress: () => void }) {

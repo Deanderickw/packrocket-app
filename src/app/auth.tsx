@@ -1,3 +1,8 @@
+import { call } from '../lib/api';
+import { passwordOk } from '../lib/password';
+import type { ServiceId } from '../lib/services';
+import { PasswordRules } from '../ui/PasswordRules';
+import { ServicePicker } from '../ui/ServicePicker';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -24,7 +29,7 @@ export default function Auth() {
   const p = useLocalSearchParams<{ as?: string; why?: string; mode?: string }>(), mover = p.as === 'mover', a = useAuth(), { demo, setDemo } = useStore();
   const [mode, setMode] = useState<'in' | 'up' | null>(p.mode === 'up' ? 'up' : mover ? 'in' : null), [busy, setBusy] = useState(false), [err, setErr] = useState(''), [note, setNote] = useState('');
   const [f, setF] = useState({ name: '', business: '', phone: '', zip: '', email: '', password: '' }), set = (k: keyof typeof f) => (v: string) => setF({ ...f, [k]: v });
-  const [apple, setApple] = useState(false), [pending, setPending] = useState<Tokens | null>(null);
+  const [apple, setApple] = useState(false), [pending, setPending] = useState<Tokens | null>(null), [services, setServices] = useState<ServiceId[]>([]);
   useEffect(() => { appleAvailable().then(setApple); }, []);
   const up = mode === 'up';
 
@@ -35,22 +40,27 @@ export default function Auth() {
   };
   const run = async (f: () => Promise<Role | void>) => { setBusy(true); setErr(''); try { const r = await f(); if (r) open(r); } catch (e: any) { if (!(e instanceof Cancelled)) setErr(e.message); } setBusy(false); };
   const social = (x: Provider) => run(async () => { if (!mover) return a.social(x); const r = await a.moverSocial(x); if (r.needsDetails) { setPending(r.needsDetails); return; } return r.role; });
-  const submit = () => run(() => mover ? (up ? a.moverSignUp(f) : a.moverSignIn(f.email, f.password)) : (up ? a.signUp(f) : a.signIn(f.email, f.password)));
-  const forgot = async () => { if (!f.email.includes('@')) return setErr('Enter your email first.'); try { await a.resetPassword(f.email); setNote('Check your email for a link to reset your password.'); setErr(''); } catch (e: any) { setErr(e.message); } };
+  // A new mover's services are saved right after their account is made. If that save fails they
+  // can still pick them later on their profile, so it never blocks signing up.
+  const withServices = async (make: () => Promise<Role>) => { const r = await make(); if (services.length) await call('/api/mover/services', { method: 'PUT', body: { ids: services } }).catch(() => {}); return r; };
+  const submit = () => run(() => mover ? (up ? withServices(() => a.moverSignUp(f)) : a.moverSignIn(f.email, f.password)) : (up ? a.signUp(f) : a.signIn(f.email, f.password)));
+  const forgot = () => router.push({ pathname: '/reset-password', params: { email: f.email.trim() } });
   const swap = () => router.replace({ pathname: '/auth', params: mover ? {} : { as: 'mover' } });
 
   // A new mover who used Apple or Google adds their business here.
   if (pending) return <Shell><H size={30}>About your business</H><T color={C.mut} style={{ marginTop: -6 }}>Signed in as {pending.email}. Customers see your business name. Your phone stays private until a customer books you.</T>
     <Field label="Business name" value={f.business} onChange={set('business')} auto="organization" />
-    <Field label="Business phone" value={f.phone} onChange={set('phone')} keyboard="phone-pad" auto="tel" />
+    <Field label="Business phone" value={f.phone} onChange={set('phone')} phone />
     <Field label="ZIP code you work from" value={f.zip} onChange={(v) => set('zip')(v.replace(/\D/g, '').slice(0, 5))} keyboard="number-pad" auto="postal-code" />
+    <T size={15} bold style={{ marginTop: 4 }}>What services do you offer?</T><T size={14} color={C.mut} style={{ marginTop: -8 }}>Customers looking for these find you. You can change them anytime.</T>
+    <ServicePicker value={services} onChange={setServices} />
     <ErrorLine text={err} />
-    <Btn title={busy ? 'One moment' : 'Create my mover account'} disabled={busy || !f.business.trim() || f.phone.replace(/\D/g, '').length < 10 || f.zip.length < 5} onPress={() => run(() => a.finishMover(pending, f))} />
+    <Btn title={busy ? 'One moment' : 'Create my mover account'} disabled={busy || !f.business.trim() || f.phone.replace(/\D/g, '').length < 10 || f.zip.length < 5} onPress={() => run(() => withServices(() => a.finishMover(pending, f)))} />
   </Shell>;
 
   const [title, sub] = mover ? (up ? ['Join PackRocket as a mover', 'Free to join, no subscription. Customers near you send requests and you answer with your price.'] : ['Mover sign in', 'Requests, messages and your profile.'])
     : WHY[p.why ?? ''] ?? ['Sign in or sign up', 'New to PackRocket? Continue with Apple, Google or email and we’ll create your free account. What you planned so far comes with you.'];
-  const ok = f.email.includes('@') && f.password.length >= (up ? 8 : 1) && (!up || (f.name.trim().length > 1 && (!mover || (!!f.business.trim() && f.phone.replace(/\D/g, '').length >= 10 && f.zip.length === 5))));
+  const ok = f.email.includes('@') && (up ? passwordOk(f.password) : f.password.length > 0) && (!up || (f.name.trim().length > 1 && (!mover || (!!f.business.trim() && f.phone.replace(/\D/g, '').length >= 10 && f.zip.length === 5))));
   return <Shell>
     <H size={30}>{title}</H><T color={C.mut} style={{ marginTop: -6 }}>{sub}</T>
     {apple && <AppleAuthentication.AppleAuthenticationButton buttonType={up ? AppleAuthentication.AppleAuthenticationButtonType.SIGN_UP : AppleAuthentication.AppleAuthenticationButtonType.CONTINUE} buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK} cornerRadius={R.m} style={{ height: 52, marginTop: 6 }} onPress={() => !busy && social('apple')} />}
@@ -58,9 +68,11 @@ export default function Auth() {
     {!mode ? <Btn kind="outline" title="Sign in with email" onPress={() => setMode('in')} />
       : <><View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginVertical: 2 }}><View style={{ flex: 1, height: 1, backgroundColor: C.line }} /><T size={14} color={C.mut}>{up ? 'Or create an account with email' : 'Or use email'}</T><View style={{ flex: 1, height: 1, backgroundColor: C.line }} /></View>
         {up && <Field label="Your name" value={f.name} onChange={set('name')} auto="name" textContentType="name" />}
-        {up && mover && <><Field label="Business name" value={f.business} onChange={set('business')} auto="organization" /><Field label="Business phone" value={f.phone} onChange={set('phone')} keyboard="phone-pad" auto="tel" hint="Customers see it only after they book you." /><Field label="ZIP code you work from" value={f.zip} onChange={(v) => set('zip')(v.replace(/\D/g, '').slice(0, 5))} keyboard="number-pad" auto="postal-code" /></>}
+        {up && mover && <><Field label="Business name" value={f.business} onChange={set('business')} auto="organization" /><Field label="Business phone" value={f.phone} onChange={set('phone')} phone hint="Customers see it only after they book you." /><Field label="ZIP code you work from" value={f.zip} onChange={(v) => set('zip')(v.replace(/\D/g, '').slice(0, 5))} keyboard="number-pad" auto="postal-code" /></>}
         <Field label="Email" value={f.email} onChange={set('email')} keyboard="email-address" autoCapitalize="none" auto="email" textContentType="emailAddress" />
-        <Field label="Password" value={f.password} onChange={set('password')} secure autoCapitalize="none" auto={up ? 'new-password' : 'current-password'} textContentType={up ? 'newPassword' : 'password'} hint={up ? 'At least 8 characters.' : undefined} returnKeyType="go" onSubmitEditing={() => ok && submit()} />
+        <Field label="Password" value={f.password} onChange={set('password')} secure autoCapitalize="none" auto={up ? 'new-password' : 'current-password'} textContentType={up ? 'newPassword' : 'password'} returnKeyType="go" onSubmitEditing={() => ok && submit()} />
+        {up && <PasswordRules value={f.password} />}
+        {up && mover && <><T size={15} bold style={{ marginTop: 4 }}>What services do you offer?</T><T size={14} color={C.mut} style={{ marginTop: -8 }}>Customers looking for these find you. You can change them anytime.</T><ServicePicker value={services} onChange={setServices} /></>}
         <ErrorLine text={err} />{!!note && <T color={C.green} bold>{note}</T>}
         <Btn title={busy ? 'One moment' : up ? (mover ? 'Create mover account' : 'Create account') : 'Sign in'} disabled={!ok || busy} onPress={submit} />
         {!up && <Pressable accessibilityRole="button" onPress={forgot} style={{ height: 44, justifyContent: 'center' }}><T bold color={C.ink2}>Forgot password?</T></Pressable>}</>}

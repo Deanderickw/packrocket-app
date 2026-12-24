@@ -1,3 +1,4 @@
+import { SERVICES } from '../../lib/services';
 import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
 import { ActivityIndicator, Image, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
@@ -7,10 +8,9 @@ import { useStore } from '../../lib/store';
 import { useAuth } from '../../lib/auth';
 import { useLanded } from '../../ui/launchState';
 import { Art, Btn, H, Icon, LoadedTruck, Round, Stars, T, Thumb, Truck } from '../../ui/kit';
-import type { ArtName } from '../../ui/art';
 import { C } from '../../ui/theme';
 
-const JOBS: [string, ArtName, string][] = [['Packing', 'it-box', 'packing'], ['Piano', 'it-piano', 'piano'], ['Tight stairs', 'it-sofa', 'stairs'], ['Storage run', 'it-dresser', 'storage']];
+const JOBS = SERVICES.filter((x) => x.featured);
 export default function Home() {
   const { top } = useSafeAreaInsets(), { width } = useWindowDimensions(), s = useStore(), { move } = s, L = measure(move.items);
   const mine = s.mover(move.moverId), booked = move.status === 'booked' && mine, left = daysUntil(move.date), stairs = move.from && move.to;
@@ -35,7 +35,8 @@ export default function Home() {
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, height: 52 }}><H>{booked ? 'Need another crew?' : s.demo ? 'Priced for your load' : s.place ? `Near ${s.place}` : 'Movers on PackRocket'}</H><Pressable accessibilityRole="button" onPress={() => router.push('/movers')} hitSlop={12}><T bold color={C.green}>See all</T></Pressable></View>
     {s.loading ? <ActivityIndicator color={C.green} style={{ height: 120 }} /> : s.movers.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingHorizontal: 20 }}>{s.movers.filter((m) => m !== booked).slice(0, 8).map((m) => <Pressable key={m.id} accessibilityRole="button" accessibilityLabel={`${m.name}, ${estimate(m, move.items).label}`} onPress={() => router.push(`/mover/${m.id}`)} style={{ width: 206 }}><Thumb m={m} w={206} h={116} /><View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8, marginTop: 9 }}><T bold numberOfLines={1} style={{ flex: 1 }}>{m.name}</T><Stars m={m} size={15} /></View><T size={15} color={C.mut}>{estimate(m, move.items).label}</T></Pressable>)}</ScrollView>
       : <View style={{ paddingHorizontal: 20, gap: 12 }}><T color={C.mut}>{s.failed ? 'We could not reach PackRocket. Check your connection and try again.' : s.place ? `No movers listed near ${s.place} yet. Try a bigger city close by.` : 'No movers listed yet. Check back soon.'}</T><Btn kind="soft" title={s.failed ? 'Try again' : 'Change city'} onPress={s.failed ? s.retry : () => router.push('/settings')} /></View>}
-    <View style={{ padding: 20, paddingTop: 26 }}><H style={{ marginBottom: 10 }}>Just need a hand?</H><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>{JOBS.map(([name, art, q]) => <Pressable key={name} accessibilityRole="button" onPress={() => router.push({ pathname: '/movers', params: { mode: 'List', q } })} style={{ width: (width - 50) / 2, height: 92, borderRadius: 18, backgroundColor: C.fill, padding: 14, overflow: 'hidden' }}><T bold style={{ maxWidth: 76, lineHeight: 20 }}>{name}</T><View style={{ position: 'absolute', right: 8, bottom: 10 }}><Art name={art} w={74} h={58} /></View></Pressable>)}</View></View>
+    <View style={{ padding: 20, paddingTop: 26 }}><H style={{ marginBottom: 10 }}>Just need a hand?</H><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>{JOBS.map(({ id, short: name, art, label }) => <Pressable key={id} accessibilityRole="button" accessibilityLabel={`Find movers for ${label.toLowerCase()}`} onPress={() => router.push({ pathname: '/movers', params: { service: id } })} style={{ width: (width - 50) / 2, height: 92, borderRadius: 18, backgroundColor: C.fill, padding: 14, overflow: 'hidden' }}><T bold style={{ maxWidth: 76, lineHeight: 20 }}>{name}</T><View style={{ position: 'absolute', right: 8, bottom: 10 }}><Art name={art} w={74} h={58} /></View></Pressable>)}</View>
+      <Pressable accessibilityRole="button" onPress={() => router.push('/services')} style={{ height: 44, flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', marginTop: 6 }}><T bold color={C.green}>See all services</T><Icon name="chev" size={16} color={C.green} /></Pressable></View>
     {s.demo && <T size={13} color={C.mut} style={{ paddingHorizontal: 20 }}>Demo mode. These movers are samples, and no requests or payments leave your phone.</T>}
   </ScrollView>;
 }

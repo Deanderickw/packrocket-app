@@ -13,7 +13,7 @@ const demoMove = (): Move => ({ ...fresh(), date: upcomingDays()[18], from: '142
 
 type Saved = { demo: boolean; place: string; move: Move; kept: string[]; blocked: string[] };
 type Store = Saved & {
-  ready: boolean; movers: Mover[]; loading: boolean; failed: boolean;
+  ready: boolean; movers: Mover[]; loading: boolean; failed: boolean; waking: boolean; within: number; setWithin: (miles: number) => void;
   setDemo: (d: boolean) => void; search: (p: string) => void; retry: () => void; block: (id: string) => void; unblockAll: () => void;
   edit: (m: Partial<Move>) => void; clearMove: () => void; setItem: (id: string, q: number) => void; keep: (id: string) => boolean;
   send: (moverId: string) => void; decline: () => void; book: () => void; cancel: () => void; say: (t: string) => void;
@@ -24,7 +24,7 @@ export const useStore = () => { const s = useContext(Ctx); if (!s) throw new Err
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [s, set] = useState<Saved>({ demo: false, place: '', move: fresh(), kept: [], blocked: [] });
-  const [ready, setReady] = useState(false), [live, setLive] = useState<Mover[]>([]), [loading, setLoading] = useState(false), [failed, setFailed] = useState(false);
+  const [ready, setReady] = useState(false), [live, setLive] = useState<Mover[]>([]), [loading, setLoading] = useState(false), [failed, setFailed] = useState(false), [waking, setWaking] = useState(false), [within, setWithin] = useState(0);
   const run = useRef(0), timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const later = (f: () => void, ms: number) => { timers.current.push(setTimeout(f, ms)); };
 
@@ -34,12 +34,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
   useEffect(() => { if (ready) AsyncStorage.setItem(KEY, JSON.stringify(s)).catch(() => {}); }, [s, ready]);
 
-  const load = useCallback(async (place: string) => {
-    const id = ++run.current; setLoading(true); setFailed(false);
-    try { const m = await searchMovers(place); if (id === run.current) setLive(m); } catch { if (id === run.current) { setLive([]); setFailed(true); } }
-    if (id === run.current) setLoading(false);
+  // Browsing movers never needs a sign-in. The free server can take up to a minute to wake after
+  // a quiet spell, so a first try that runs out of time is tried once more before showing an error.
+  const load = useCallback(async (place: string, wide: number) => {
+    const id = ++run.current; setLoading(true); setFailed(false); setWaking(false);
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try { const m = await searchMovers(place, wide); if (id === run.current) { setLive(m); setLoading(false); } return; }
+      catch { if (id !== run.current) return; if (attempt === 0) setWaking(true); }
+    }
+    if (id === run.current) { setLive([]); setFailed(true); setLoading(false); setWaking(false); }
   }, []);
-  useEffect(() => { if (ready && !s.demo) load(s.place); }, [ready, s.demo, s.place, load]);
+  useEffect(() => { if (ready && !s.demo) load(s.place, within); }, [ready, s.demo, s.place, within, load]);
+  useEffect(() => setWithin(0), [s.place]);
 
   // Signing out clears this phone's move, shortlist and search, so the next person starts fresh.
   // A guest who signs in keeps what they planned (nothing is cleared on sign-in).
@@ -54,9 +60,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const move = (f: (m: Move) => Partial<Move>) => set((p) => ({ ...p, move: { ...p.move, ...f(p.move) } }));
     const msg = (text: string, mine = false) => ({ id: `${Date.now()}-${Math.random()}`, mine, text });
     return {
-      ...s, ready, movers, loading, failed,
+      ...s, ready, movers, loading, failed, waking, within, setWithin,
       setDemo: (demo) => set((p) => p.demo === demo ? p : ({ ...p, demo, kept: [], move: demo ? demoMove() : { ...fresh(), items: p.move.status === 'plan' ? p.move.items : {} } })),
-      search: (place) => set((p) => ({ ...p, place })), retry: () => load(s.place),
+      search: (place) => set((p) => ({ ...p, place })), retry: () => load(s.place, within),
       block: (id) => set((p) => ({ ...p, blocked: [...new Set([...p.blocked, id])], kept: p.kept.filter((x) => x !== id) })),
       unblockAll: () => set((p) => ({ ...p, blocked: [] })),
       edit: (m) => move(() => m),
@@ -79,6 +85,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       say: (t) => { move((m) => ({ messages: [...m.messages, msg(t, true)] })); if (s.demo) later(() => move((m) => m.status === 'booked' ? { messages: [...m.messages, msg('Got it, adding that to the job sheet.')] } : {}), 1800); },
       mover: (id) => movers.find((m) => m.id === id),
     };
-  }, [s, ready, movers, loading, failed, load]);
+  }, [s, ready, movers, loading, failed, waking, within, load]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -28,6 +28,6 @@ export default function Settings() {
       {!a.session && <><Link title="Mover sign in" onPress={() => router.push({ pathname: '/auth', params: { as: 'mover' } })} /><Link title="Join as a mover" onPress={() => router.push('/join')} /><Link title="See the mover side with samples" onPress={async () => { await a.tryMover(); router.dismissAll(); router.replace('/pro'); }} /></>}
       {s.blocked.length > 0 && <Link title={`Unblock ${s.blocked.length} ${s.blocked.length === 1 ? 'mover' : 'movers'}`} onPress={s.unblockAll} />}</View>
     <ErrorLine text={err} />
-    {real && <View style={{ gap: 6 }}><Btn kind="soft" title="Sign out" onPress={() => { a.signOut(); back(); }} /><Pressable accessibilityRole="button" onPress={del} style={{ height: 44, justifyContent: 'center' }}><T bold color={C.red} style={{ textAlign: 'center' }}>Delete my account</T></Pressable></View>}
+    {real && <View style={{ gap: 6 }}><Btn kind="outline" title="Change password" onPress={() => router.push('/change-password')} /><Btn kind="soft" title="Sign out" onPress={() => { a.signOut(); back(); }} /><Pressable accessibilityRole="button" onPress={del} style={{ height: 44, justifyContent: 'center' }}><T bold color={C.red} style={{ textAlign: 'center' }}>Delete my account</T></Pressable></View>}
   </ScrollView>;
 }

@@ -37,7 +37,7 @@ export type Lettering = { font?: string; line1?: string; line2?: string; logo?: 
 export function paint(id: string, name: string, own?: string, letters: Lettering = {}) {
   const h = hash(id), mine = own && /^#[0-9a-fA-F]{6}$/.test(own);
   const [color, onColor, tint] = mine ? [own!, lum(own!) > 0.6 ? '#10261A' : '#FFFFFF', tintOf(own!)] : PAINT[h % PAINT.length];
-  const style = LETTERING.find((x) => x.key === letters.font) ?? LETTERING[[1, 0, 2][(h >> 4) % 3]];
+  const style = LETTERING.find((x) => x.key === letters.font) ?? LETTERING[[1, 0, 2][(h >>> 4) % 3]] ?? LETTERING[0];
   const s = letters.line1?.trim() ? { line1: letters.line1.trim(), line2: letters.line2?.trim() ?? '' } : signage(name);
   const up = (t: string) => (style.caps ? t.toUpperCase() : t), line1 = up(s.line1), line2 = up(s.line2), longest = Math.max(line1.length, line2.length, 1);
   return { line1, line2, color, onColor, tint, font: style.font, letterKey: style.key, logo: letters.font === 'logo' && letters.logo ? letters.logo : undefined, fontSize: Math.min(style.max, Math.floor(182 / (longest * style.wide))) };
@@ -55,16 +55,16 @@ export function fromApi(r: Rec): Mover {
     rating: f.Rating ? Number(f.Rating) : null, reviews: null, miles: f._distanceMiles ?? null,
     city: [f.City, f.State].filter(Boolean).join(', '), lat: Number(f.Lat) || null, lng: Number(f.Lng) || null,
     area: list(f['Service Areas']).join(', '), tagline: list(f.Services).slice(0, 3).join(', ') || 'Local movers',
-    about: f.Description || '', services: list(f.Services), photos: [...(f['Truck Font'] === 'crew' ? [] : f['Hero Photo'] ?? []), ...(f.Photo ?? [])].map((p: any) => p.url).filter(Boolean),
+    about: f.Description || '', services: list(f.Services), serviceIds: Array.isArray(f['Service IDs']) ? f['Service IDs'] : null, coverage: f.Coverage || '', distance: typeof f['Distance Miles'] === 'number' ? f['Distance Miles'] : null, photos: [...(f['Truck Font'] === 'crew' ? [] : f['Hero Photo'] ?? []), ...(f.Photo ?? [])].map((p: any) => p.url).filter(Boolean),
     cover: f['Truck Font'] === 'crew' ? f['Hero Photo']?.[0]?.url || undefined : undefined,
     crew: f['Crew Size'] ? `${f['Crew Size']} movers${f['Crew Type'] === 'labor_only' ? ', you supply the truck' : ' and a truck'}` : f['Crew Label'] || '', replies: f['Response Time'] || '',
   };
 }
 
-export async function searchMovers(place: string): Promise<Mover[]> {
+export async function searchMovers(place: string, within = 0): Promise<Mover[]> {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 45000); // the server can take a while to wake up
   try {
-    const res = await fetch(`${API}/api/movers?listed=1&${place.trim() ? 'query=' + encodeURIComponent(place.trim()) : 'all=1'}`, { signal: ctl.signal });
+    const res = await fetch(`${API}/api/movers?listed=1&${place.trim() ? 'query=' + encodeURIComponent(place.trim()) + (within ? '&within=' + within : '') : 'all=1'}`, { signal: ctl.signal });
     if (!res.ok) throw new Error('search failed');
     return ((await res.json()).records ?? []).map(fromApi);
   } finally { clearTimeout(t); }

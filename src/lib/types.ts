@@ -8,7 +8,7 @@ export type Mover = {
   pricing: Pricing; rate?: number; from?: number; hourAdjust?: number;
   rating: number | null; reviews: number | null; miles: number | null;
   city: string; lat: number | null; lng: number | null; area: string;
-  tagline: string; about: string; services: string[]; photos: string[]; crew: string; replies: string;
+  tagline: string; about: string; services: string[]; serviceIds?: string[] | null; coverage?: 'area' | 'radius' | 'farther' | ''; distance?: number | null; photos: string[]; crew: string; replies: string;
   // The mover's own statement. PackRocket does not verify insurance.
   insurance: '' | 'insured' | 'on_request' | 'none';
 };

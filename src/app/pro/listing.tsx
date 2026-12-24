@@ -11,6 +11,7 @@ const sample = () => getSession()?.accessToken === DEMO_TOKEN;
 import { fromApi, LETTERING, paint, signage, TRUCK_COLORS, type LetterKey } from '../../lib/movers';
 import { Btn, H, Icon, Segments, T, Truck, tap } from '../../ui/kit';
 import { Choice, ErrorLine, Field } from '../../ui/form';
+import { MoverTrouble, useMoverSignOut } from '../../ui/moverExit';
 import { C } from '../../ui/theme';
 
 type Form = { pricing: 'hourly' | 'start' | 'quote'; rate: string; start: string; crew: string; insurance: '' | 'insured' | 'on_request' | 'none'; color: string; side: 'letters' | 'logo' | 'crew'; logo: string; cover: string; letters: LetterKey; line1: string; line2: string; description: string; services: string };
@@ -18,14 +19,16 @@ const PRICING = { Hourly: 'hourly', 'Starting price': 'start', 'Free quote': 'qu
 export default function Listing() {
   const { top } = useSafeAreaInsets(), a = useAuth(), email = getSession()?.email ?? '';
   const [id, setId] = useState(''), [name, setName] = useState(a.session?.name ?? ''), [photos, setPhotos] = useState<string[]>([]), [f, setF] = useState<Form | null>(null);
-  const [busy, setBusy] = useState(''), [err, setErr] = useState(''), [saved, setSaved] = useState(false);
+  const [busy, setBusy] = useState(''), [err, setErr] = useState(''), [saved, setSaved] = useState(false), [loadErr, setLoadErr] = useState(''), [attempt, setAttempt] = useState(0);
+  const signOut = useMoverSignOut();
   useEffect(() => {
+    setLoadErr('');
     call('/api/movers/by-email', { query: { email } }).then((r) => {
       const x = r.record.fields, m = fromApi(r.record);
       setId(r.record.id); setName(m.name); setPhotos((x.Photo ?? []).map((p: { url: string }) => p.url));
       setF({ pricing: m.pricing, rate: m.rate ? String(m.rate) : '', start: m.from ? String(m.from) : '', crew: x['Crew Size'] ? String(x['Crew Size']) : '', insurance: m.insurance, color: x['Truck Color'] || m.color, side: x['Truck Font'] === 'crew' && x['Hero Photo']?.[0]?.url ? 'crew' : x['Truck Font'] === 'logo' && x.Logo?.[0]?.url ? 'logo' : 'letters', logo: x.Logo?.[0]?.url ?? '', cover: x['Hero Photo']?.[0]?.url ?? '', letters: (x['Truck Font'] && !['logo', 'crew'].includes(x['Truck Font']) ? x['Truck Font'] : paint(r.record.id, m.name).letterKey) as LetterKey, line1: x['Truck Line 1'] || signage(m.name).line1, line2: x['Truck Line 1'] ? x['Truck Line 2'] || '' : signage(m.name).line2, description: m.about, services: m.services.join(', ') });
-    }).catch((e) => setErr(e.message));
-  }, [email]);
+    }).catch((e) => setLoadErr(e.message));
+  }, [email, attempt]);
   const set = <K extends keyof Form>(k: K, v: Form[K]) => { setF((p) => p && { ...p, [k]: v }); setSaved(false); };
   const save = async () => {
     if (!f) return; setBusy('save'); setErr('');
@@ -70,7 +73,7 @@ export default function Listing() {
   };
   const removePhoto = (url: string) => Alert.alert('Remove this photo?', undefined, [{ text: 'Keep', style: 'cancel' }, { text: 'Remove', style: 'destructive', onPress: async () => { try { const r = await call('/api/delete-gallery-photo', { body: { email, url } }); setPhotos(r.gallery ?? photos.filter((p) => p !== url)); } catch (e: any) { setErr(e.message); } } }]);
   const del = () => Alert.alert('Delete your mover account?', 'Your profile comes off PackRocket and you are signed out. This cannot be undone.', [{ text: 'Keep my account', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: async () => { try { await a.deleteAccount(); router.dismissAll(); router.replace('/'); } catch (e: any) { setErr(e.message); } } }]);
-  if (!f) return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: '#fff' }}>{err ? <ErrorLine text={err} /> : <ActivityIndicator color={C.green} />}</View>;
+  if (!f) return loadErr ? <MoverTrouble message={loadErr} retry={() => setAttempt((n) => n + 1)} /> : <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: '#fff' }}><ActivityIndicator color={C.green} /></View>;
   const truck = paint(id || email, name, f.color, { font: f.side === 'logo' ? 'logo' : f.letters, line1: f.line1, line2: f.line2, logo: f.logo });
   return <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: '#fff' }}><ScrollView keyboardShouldPersistTaps="handled" stickyHeaderIndices={[1]} contentContainerStyle={{ paddingBottom: 40 }}>
     <View style={{ backgroundColor: truck.tint, paddingTop: top + 12, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}><View style={{ flex: 1 }}><H size={30}>How customers see you</H><T color={C.mut}>This is the first thing people see on your card and profile. Pick one of 3 looks below.</T></View><Pressable accessibilityRole="button" onPress={() => router.push('/mover/me')} style={{ height: 40, borderRadius: 99, backgroundColor: '#fff', paddingHorizontal: 14, justifyContent: 'center' }}><T size={14} bold>Preview</T></Pressable></View>
@@ -104,12 +107,15 @@ export default function Listing() {
       <Choice title="We're insured" sub="Your profile says: Mover is insured." on={f.insurance === 'insured'} onPress={() => set('insurance', 'insured')} />
       <Choice title="We'll show it when we arrive" sub="Your profile says: Mover will show insurance upon arrival." on={f.insurance === 'on_request'} onPress={() => set('insurance', 'on_request')} />
       <Choice title="Don't show anything" on={!f.insurance || f.insurance === 'none'} onPress={() => set('insurance', 'none')} />
+      <H style={{ marginTop: 8 }}>Services offered</H>
+      <T color={C.mut}>Customers who pick one of these services under "Just need a hand?" find you.</T>
+      <Btn kind="outline" title="Edit services" onPress={() => router.push('/edit-services')} />
       <H style={{ marginTop: 8 }}>Service areas</H>
       <T color={C.mut}>The cities you serve and the kinds of moves you take. Customers see them on your profile map.</T>
       <Btn kind="outline" title="Edit service areas" onPress={() => router.push('/edit-service-areas')} />
       <H style={{ marginTop: 8 }}>About you</H>
       <Field label="Description" value={f.description} onChange={(v) => set('description', v)} lines={4} placeholder="Who you are and what you're good at" />
-      <Field label="Services" value={f.services} onChange={(v) => set('services', v)} placeholder="Apartments, Packing, Pianos" hint="Separate them with commas." />
+
       <ErrorLine text={err} />
       <Btn title={busy === 'save' ? 'Saving' : saved ? 'Saved' : 'Save profile'} disabled={!!busy} onPress={save} />
       <H style={{ marginTop: 14 }}>Photos of your work</H>
@@ -117,7 +123,7 @@ export default function Listing() {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>{photos.map((u) => <Pressable key={u} accessibilityRole="button" accessibilityLabel="Remove photo" onLongPress={() => removePhoto(u)} onPress={() => removePhoto(u)}><Image source={{ uri: u }} style={{ width: 106, height: 80, borderRadius: 12, backgroundColor: C.fill }} /></Pressable>)}
         {photos.length < 5 && <Pressable accessibilityRole="button" onPress={addPhoto} disabled={!!busy} style={{ width: 106, height: 80, borderRadius: 12, borderWidth: 2, borderStyle: 'dashed', borderColor: '#A9BBB0', alignItems: 'center', justifyContent: 'center' }}>{busy === 'photo' ? <ActivityIndicator color={C.green} /> : <><Icon name="plus" /><T size={13} bold>Add photo</T></>}</Pressable>}</View>
       <T size={14} color={C.mut}>Up to 5. Tap a photo to remove it.</T>
-      <View style={{ gap: 10, marginTop: 20 }}><Btn kind="soft" title="Safety and trust" onPress={() => router.push('/safety')} /><Btn kind="soft" title={a.session?.accessToken === DEMO_TOKEN ? 'Leave the sample' : 'Sign out'} onPress={() => { a.signOut(); router.dismissAll(); router.replace('/'); }} /></View>
+      <View style={{ gap: 10, marginTop: 20 }}><Btn kind="soft" title="Safety and trust" onPress={() => router.push('/safety')} />{a.session?.accessToken !== DEMO_TOKEN && <Btn kind="soft" title="Change password" onPress={() => router.push('/change-password')} />}<Btn kind="soft" title={a.session?.accessToken === DEMO_TOKEN ? 'Leave the sample' : 'Sign out'} onPress={() => { if (a.session?.accessToken === DEMO_TOKEN) { a.signOut(); if (router.canDismiss()) router.dismissAll(); router.replace('/'); } else signOut(); }} /></View>
       <Pressable accessibilityRole="button" onPress={del} style={{ height: 44, justifyContent: 'center' }}><T bold color={C.red} style={{ textAlign: 'center' }}>Delete my account</T></Pressable>
     </View></ScrollView></KeyboardAvoidingView>;
 }
