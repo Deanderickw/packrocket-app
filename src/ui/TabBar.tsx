@@ -70,7 +70,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, icons, badg
           <View style={{ height: 24, justifyContent: 'center', opacity: on ? 0 : 1 }}><Icon name={icons[route.name] ?? 'home'} color={C.mut} size={22} /></View>
           {count > 0 && !on && <View pointerEvents="none" style={{ position: 'absolute', top: 3, left: '50%', marginLeft: 6, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 5, backgroundColor: '#D93025', borderWidth: 1.5, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' }}><T size={11} bold color="#fff" style={{ lineHeight: 13 }}>{count > 9 ? '9+' : count}</T></View>}
           {/* Every label sits on the same line, just below the notch. */}
-          <T size={11} bold numberOfLines={1} color={on ? C.green : C.mut} style={{ lineHeight: 14 }}>{label}</T>
+          <T size={11} bold numberOfLines={1} maxFontSizeMultiplier={1.2} color={on ? C.green : C.mut} style={{ lineHeight: 14 }}>{label}</T>
         </Pressable>;
       })}
     </View>

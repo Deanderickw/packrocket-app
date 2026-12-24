@@ -49,6 +49,12 @@
         {
           "color": "#00853E"
         }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "PackRocket uses your location only to show moving companies that work near you. You can type a city or ZIP instead."
+        }
       ]
     ],
     "owner": "deanderickw",

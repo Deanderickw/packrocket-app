@@ -4,13 +4,14 @@ import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { call } from '../lib/api';
 import { passwordOk } from '../lib/password';
 import { ErrorLine, Field } from '../ui/form';
-import { back, Btn, H, Round, T } from '../ui/kit';
+import { back, Btn, H, Round, T, useTopGap } from '../ui/kit';
 import { PasswordRules } from '../ui/PasswordRules';
 import { C } from '../ui/theme';
 
 // Forgot password: we email a 6-digit code, they type it here with a new password.
 // A code works in any email app (links that open apps are often blocked) and needs no website.
 export default function ResetPassword() {
+  const topGap = useTopGap(20);
   const p = useLocalSearchParams<{ email?: string }>();
   const [email, setEmail] = useState(p.email ?? ''), [step, setStep] = useState<'email' | 'code' | 'done'>('email');
   const [code, setCode] = useState(''), [pw, setPw] = useState(''), [pw2, setPw2] = useState('');
@@ -21,7 +22,7 @@ export default function ResetPassword() {
   const mismatch = !!pw2 && pw !== pw2;
 
   return <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: '#fff' }}>
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 20, paddingBottom: 6 }}><H size={26}>Reset password</H><Round icon="close" label="Close" onPress={back} /></View>
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 20, paddingTop: topGap, paddingBottom: 6 }}><H size={26}>Reset password</H><Round icon="close" label="Close" onPress={back} /></View>
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40, gap: 14 }}>
       {step === 'email' && <>
         <T color={C.mut}>Enter the email you signed up with. We'll send you a 6-digit code.</T>

@@ -46,8 +46,8 @@ export function LoadedTruck({ items, w }: { items: Record<string, number>; w: nu
 }
 
 type P = TextProps & { size?: number; color?: string; bold?: boolean; style?: StyleProp<TextStyle> };
-export const T = ({ size = 16, color = C.ink, bold, style, ...p }: P) => <Text {...p} style={[{ fontSize: size, lineHeight: Math.round(size * 1.36), color, fontWeight: bold ? '600' : '400' }, style]} />;
-export const H = ({ size = 22, color = C.ink, style, ...p }: P) => <Text accessibilityRole="header" {...p} style={[{ fontFamily: F.h7, fontSize: size, lineHeight: Math.round(size * 1.08), color, letterSpacing: size > 28 ? -0.5 : 0 }, style]} />;
+export const T = ({ size = 16, color = C.ink, bold, style, ...p }: P) => <Text maxFontSizeMultiplier={1.5} {...p} style={[{ fontSize: size, lineHeight: Math.round(size * 1.36), color, fontWeight: bold ? '600' : '400' }, style]} />;
+export const H = ({ size = 22, color = C.ink, style, ...p }: P) => <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} {...p} style={[{ fontFamily: F.h7, fontSize: size, lineHeight: Math.round(size * 1.08), color, letterSpacing: size > 28 ? -0.5 : 0 }, style]} />;
 
 export function Btn({ title, onPress, kind = 'main', style, disabled }: { title: string; onPress: () => void; kind?: 'main' | 'soft' | 'outline' | 'white' | 'night' | 'danger'; style?: StyleProp<ViewStyle>; disabled?: boolean }) {
   const [bg, fg] = { main: [C.green, '#fff'], soft: ['#E6EEE9', C.ink], outline: ['#fff', C.ink], white: ['#fff', C.ink], night: [C.night2, '#fff'], danger: [C.red, '#fff'] }[kind];
@@ -58,6 +58,9 @@ export function Btn({ title, onPress, kind = 'main', style, disabled }: { title:
 export function Round({ icon, label, onPress, bg = C.fill, color = C.ink, size = 44 }: { icon: IconName; label: string; onPress: () => void; bg?: string; color?: string; size?: number }) {
   return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => { tap(); onPress(); }} style={({ pressed }) => ({ width: size, height: size, borderRadius: size, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}><Icon name={icon} color={color} size={size > 50 ? 26 : 22} /></Pressable>;
 }
+// Space above a page's header: below the status bar and Dynamic Island when the page fills the screen,
+// and a small gap when it opens as a sheet (where the top inset is zero). Never a fixed device number.
+export const useTopGap = (min = 18) => { const { top } = useSafeAreaInsets(); return Math.max(top + 8, min); };
 export const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
 export const Top = ({ right, bg }: { right?: ReactNode; bg?: string }) => {
   const { top } = useSafeAreaInsets();

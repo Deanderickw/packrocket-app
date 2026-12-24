@@ -9,7 +9,7 @@ import { C } from '../../ui/theme';
 
 // One request, as the customer follows it from sent to booked.
 export default function RequestScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>(), { width } = useWindowDimensions(), { data, reload } = useLive(api.requests, 12000), r = data?.find((x) => x.id === id);
+  const { id } = useLocalSearchParams<{ id: string }>(), { width } = useWindowDimensions(), { data, reload } = useLive(api.requests, 12000, true, 'requests'), r = data?.find((x) => x.id === id);
   const [err, setErr] = useState(''), [busy, setBusy] = useState(false), [stars, setStars] = useState(0), [words, setWords] = useState(''), [editing, setEditing] = useState(false);
   if (!data) return <View style={{ flex: 1, justifyContent: 'center', backgroundColor: '#fff' }}><ActivityIndicator color={C.green} /></View>;
   if (!r) return <Empty title="Request not found" text="It may have been removed." action="Go back" onPress={back} />;

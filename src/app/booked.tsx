@@ -10,7 +10,7 @@ import { Btn, H, T, Truck } from '../ui/kit';
 import { C } from '../ui/theme';
 
 export default function Booked() {
-  const { lead } = useLocalSearchParams<{ lead?: string }>(), live = useLive(api.requests, 60000, !!lead), r = live.data?.find((x) => x.id === lead);
+  const { lead } = useLocalSearchParams<{ lead?: string }>(), live = useLive(api.requests, 60000, !!lead, 'requests'), r = live.data?.find((x) => x.id === lead);
   const { move, mover } = useStore(), m = r ? { ...truckFor(r), name: r.moverName } : lead ? undefined : mover(move.moverId), date = r ? r.moveDate : move.date, win = r ? r.offer?.window || r.preferredTime : move.window, { top, bottom } = useSafeAreaInsets(), { width } = useWindowDimensions(), paint = useRef(new Animated.Value(0)).current;
   useEffect(() => { AccessibilityInfo.isReduceMotionEnabled().then((r) => r ? paint.setValue(1) : Animated.timing(paint, { toValue: 1, duration: 1100, delay: 450, useNativeDriver: false }).start()); }, [paint]);
   if (!m) return null;

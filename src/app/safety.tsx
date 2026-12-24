@@ -1,6 +1,7 @@
+import { router } from 'expo-router';
 import { Linking, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { PRIVACY_URL, SUPPORT_EMAIL, TERMS_URL } from '../lib/links';
+import { SUPPORT_EMAIL } from '../lib/links';
 import { back, Btn, H, Icon, Round, T } from '../ui/kit';
 import { C } from '../ui/theme';
 
@@ -24,7 +25,7 @@ export default function Safety() {
       </View>
       <H style={{ marginTop: 14 }}>How to check a mover</H>
       {STEPS.map(([t, b, url], i) => <View key={t} style={{ flexDirection: 'row', gap: 14, marginTop: 6 }}><View style={{ width: 30, height: 30, borderRadius: 30, backgroundColor: C.night, alignItems: 'center', justifyContent: 'center' }}><T size={14} bold color="#fff">{i + 1}</T></View><View style={{ flex: 1 }}><T bold>{t}</T><T color={C.mut}>{b}</T>{url && <T bold color={C.green} onPress={() => Linking.openURL(url)} style={{ marginTop: 4 }}>Open the FMCSA lookup</T>}</View></View>)}
-      <View style={{ gap: 10, marginTop: 20 }}><Btn kind="soft" title="Terms of Service" onPress={() => Linking.openURL(TERMS_URL)} /><Btn kind="soft" title="Privacy Policy" onPress={() => Linking.openURL(PRIVACY_URL)} /></View>
+      <View style={{ gap: 10, marginTop: 20 }}><Btn kind="soft" title="Terms of Service" onPress={() => router.push('/legal/terms')} /><Btn kind="soft" title="Privacy Policy" onPress={() => router.push('/legal/privacy')} /></View>
       <T size={14} color={C.mut} style={{ textAlign: 'center', marginTop: 8 }}>Questions? Email {SUPPORT_EMAIL}</T>
     </View></ScrollView>;
 }

@@ -3,7 +3,6 @@ import { forgetAccount } from './live';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ApiError, call, getSession, loadSession, onSession, setSession, type Role, type Session } from './api';
-import { DEMO_EMAIL, DEMO_TOKEN, resetDemoMover } from './demoMover';
 import { linkAccount, providerSignIn, type Provider, type Tokens } from './social';
 
 // Customers and movers have separate accounts. Whichever screen someone signs in from,
@@ -24,15 +23,12 @@ type Auth = {
   moverSocial: (p: Provider) => Promise<{ role: Role; needsDetails?: undefined } | { needsDetails: Tokens; role?: undefined }>;
   finishMover: (t: Tokens, b: Business) => Promise<Role>;
   refresh: () => Promise<void>;
-  /** Mover side with sample customers, no account. */
-  tryMover: () => Promise<void>;
   signOut: () => Promise<void>; deleteAccount: () => Promise<void>; resetPassword: (email: string) => Promise<void>;
 };
 const Ctx = createContext<Auth | null>(null);
 export const useAuth = () => { const a = useContext(Ctx); if (!a) throw new Error('AuthProvider is missing'); return a; };
 const ACCOUNT = 'packrocket.account';
 export const e164 = (p: string) => { const d = p.replace(/\D/g, ''); return d.length === 10 ? '+1' + d : d.length === 11 && d[0] === '1' ? '+' + d : ''; };
-const demoAccount: Account = { customer: false, mover: { business: 'Otter & Sons (sample)', listingId: 'demo', status: 'live' } };
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false), [session, set] = useState<Session | null>(null), [account, setAcc] = useState<Account | null>(null);
@@ -41,7 +37,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Asks the server what this account is and opens that side. `prefer` breaks a tie for an older account that is both.
   const land = useCallback(async (prefer?: Role): Promise<Role> => {
     const s = getSession(); if (!s) { keep(null); return 'customer'; }
-    if (s.accessToken === DEMO_TOKEN) { keep(demoAccount); return 'mover'; }
     const j = await call('/api/account');
     const a: Account = { customer: !!j.customer, mover: j.mover ?? null };
     keep(a);
@@ -102,12 +97,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (j.needsDetails) throw new ApiError('Add your business name, phone and 5-digit ZIP.', 400);
         return start({ ...t, name: j.name }, 'mover');
       },
-      tryMover: async () => { resetDemoMover(); keep(demoAccount); await setSession({ role: 'mover', email: DEMO_EMAIL, name: 'Otter & Sons (sample)', accessToken: DEMO_TOKEN, refreshToken: '' }); },
-      signOut: async () => { const was = session?.email; await disablePush(); await setSession(null); if (was) await forgetAccount(was); },
+      signOut: async () => { const was = session?.email; await disablePush(); await call('/api/session/logout', { body: {} }).catch(() => {}); await setSession(null); if (was) await forgetAccount(was); },
       deleteAccount: async () => {
         const s = getSession(); if (!s) return;
         await disablePush();
-        if (s.accessToken !== DEMO_TOKEN) await call('/api/account/delete', { body: {} });
+        await call('/api/account/delete', { body: {} });
         await setSession(null);
       },
       resetPassword: async (email) => { await call('/api/forgot-password', { body: { email: email.trim() } }); },

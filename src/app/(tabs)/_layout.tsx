@@ -3,7 +3,6 @@ import { Redirect, Tabs } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { call } from '../../lib/api';
-import { DEMO_TOKEN } from '../../lib/demoMover';
 import { useAuth } from '../../lib/auth';
 import type { IconName } from '../../ui/icons';
 import { TabBar, useTabSpace } from '../../ui/TabBar';
@@ -21,7 +20,7 @@ function useUnreadMessages(on: boolean) {
   return n;
 }
 export default function TabLayout() {
-  const { ready, session } = useAuth(), space = useTabSpace(), unread = useUnreadMessages(ready && session?.role === 'customer' && session.accessToken !== DEMO_TOKEN);
+  const { ready, session } = useAuth(), space = useTabSpace(), unread = useUnreadMessages(ready && session?.role === 'customer' && true);
   if (!ready) return null;
   if (session?.role === 'mover') return <Redirect href="/pro" />;
   return <Tabs tabBar={(p) => <TabBar {...p} icons={ICONS} badges={{ inbox: unread }} />} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: '#fff' } }}>

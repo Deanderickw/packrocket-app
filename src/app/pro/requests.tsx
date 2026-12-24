@@ -7,7 +7,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { measure } from '../../lib/load';
 import { api, useLive, type Job } from '../../lib/live';
 import { useAuth } from '../../lib/auth';
-import { DEMO_TOKEN } from '../../lib/demoMover';
 import { call, getSession } from '../../lib/api';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { H, Icon, T } from '../../ui/kit';
@@ -44,21 +43,21 @@ function Checklist({ f }: { f: Record<string, any> }) {
   </Pressable>;
 }
 export default function Requests() {
-  const { top } = useSafeAreaInsets(), { session, signOut, account, refresh } = useAuth(), { data, error, loading, reload } = useLive(api.jobs);
-  const [fields, setFields] = useState<Record<string, any> | null>(null), sample = session?.accessToken === DEMO_TOKEN;
-  useFocusEffect(useCallback(() => { call('/api/movers/by-email', { query: { email: getSession()?.email ?? '' } }).then((r) => setFields(r.record.fields)).catch(() => {}); if (!sample) refresh().catch(() => {}); }, [sample])); // eslint-disable-line react-hooks/exhaustive-deps
-  const status = sample ? 'live' : account?.mover?.status;
+  const { top } = useSafeAreaInsets(), { session, signOut, account, refresh } = useAuth(), { data, error, loading, reload } = useLive(api.jobs, 15000, true, 'jobs');
+  const [fields, setFields] = useState<Record<string, any> | null>(null);
+  useFocusEffect(useCallback(() => { call('/api/movers/by-email', { query: { email: getSession()?.email ?? '' } }).then((r) => setFields(r.record.fields)).catch(() => {}); refresh().catch(() => {}); }, [])); // eslint-disable-line react-hooks/exhaustive-deps
+  const status = account?.mover?.status;
   // Movers hear about new requests and bookings by push. Ask on this screen, once, with a reason.
   const [pushAsk, setPushAsk] = useState(false);
-  useEffect(() => { if (!sample) pushStatus().then((st) => setPushAsk(st === 'undetermined')).catch(() => {}); }, [sample]);
+  useEffect(() => { pushStatus().then((st) => setPushAsk(st === 'undetermined')).catch(() => {}); }, []);
   // In-app messages from PackRocket, like "You're approved!". Shown until dismissed.
   const reloadNotes = useRef(() => {});
   const [notes, setNotes] = useState<{ id: string; kind: string; title: string; body: string; read_at: string | null }[]>([]);
-  useFocusEffect(useCallback(() => { if (!sample) call<{ notifications: typeof notes }>('/api/notifications').then((r) => setNotes(r.notifications ?? [])).catch(() => {}); }, [sample])); // eslint-disable-line react-hooks/exhaustive-deps
+  useFocusEffect(useCallback(() => { call<{ notifications: typeof notes }>('/api/notifications').then((r) => setNotes(r.notifications ?? [])).catch(() => {}); }, [])); // eslint-disable-line react-hooks/exhaustive-deps
   // At most one approval message and one "new request" message, newest first.
   const approved = [...notes.filter((n) => n.kind === 'mover_approved' && !n.read_at).slice(0, 1), ...notes.filter((n) => n.kind === 'new_request' && !n.read_at).slice(0, 1)];
   // Opening the Requests tab shows the requests themselves, so "new request" messages older than the list count as seen.
-  useEffect(() => { reloadNotes.current = () => { if (!sample) call<{ notifications: typeof notes }>('/api/notifications').then((r) => setNotes(r.notifications ?? [])).catch(() => {}); }; });
+  useEffect(() => { reloadNotes.current = () => { call<{ notifications: typeof notes }>('/api/notifications').then((r) => setNotes(r.notifications ?? [])).catch(() => {}); }; });
   useEffect(() => { const t = setInterval(() => reloadNotes.current(), 30000); return () => clearInterval(t); }, []);
   const dismiss = (nid: string) => { setNotes((l) => l.map((n) => n.id === nid ? { ...n, read_at: new Date().toISOString() } : n)); call('/api/notifications/read', { body: { ids: [nid] } }).catch(() => {}); };
   const jobs = data ?? [], today = new Date().toLocaleDateString('en-CA'), space = useTabSpace();
@@ -70,7 +69,6 @@ export default function Requests() {
   ];
   return <ScrollView style={{ backgroundColor: '#fff' }} refreshControl={<RefreshControl refreshing={false} onRefresh={reload} />} contentContainerStyle={{ paddingBottom: space + 30 }}>
     <View style={{ backgroundColor: C.green, paddingTop: top + 14, padding: 20 }}><View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}><T color={C.onGreen} numberOfLines={1} style={{ flex: 1 }}>{session?.name || 'Your business'}</T></View><H size={36} color="#fff">{groups[0][1].length ? `${groups[0][1].length} new ${groups[0][1].length === 1 ? 'request' : 'requests'}` : 'Requests'}</H></View>
-    {session?.accessToken === DEMO_TOKEN && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FCF0D2', paddingHorizontal: 20, paddingVertical: 12 }}><T size={14} style={{ flex: 1 }}>Sample mode. These customers aren't real, and nothing leaves your phone.</T><T size={14} bold color={C.green} onPress={async () => { await signOut(); router.replace('/'); }}>Leave</T></View>}
     {pushAsk && <View style={{ marginHorizontal: 20, marginTop: 20, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: C.border, gap: 10 }}>
       <View style={{ flexDirection: 'row', gap: 12 }}><Icon name="bell" color={C.green} /><View style={{ flex: 1, gap: 2 }}><T bold>Get notified about new requests</T><T size={14} color={C.mut}>We'll let you know the moment a customer sends a request, messages you or books you.</T></View></View>
       <View style={{ flexDirection: 'row', gap: 10 }}><Pressable accessibilityRole="button" onPress={async () => { await enablePush(true); setPushAsk(false); }} style={{ flex: 1, height: 44, borderRadius: 12, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center' }}><T bold color="#fff">Turn on notifications</T></Pressable><Pressable accessibilityRole="button" onPress={() => setPushAsk(false)} style={{ height: 44, paddingHorizontal: 14, justifyContent: 'center' }}><T bold color={C.mut}>Not now</T></Pressable></View>

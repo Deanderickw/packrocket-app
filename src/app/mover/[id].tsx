@@ -21,7 +21,7 @@ import { C } from '../../ui/theme';
 export default function Profile() {
   const { id } = useLocalSearchParams<{ id: string }>(), s = useStore(), { session } = useAuth(), [self, setSelf] = useState<Mover | null>(null), me = id === 'me', draft = me ? getDraft() : null, m = me ? draft ?? self : s.mover(id), { top } = useSafeAreaInsets(), { width } = useWindowDimensions(), [hrs, setHrs] = useState<number | null>(null);
   // /mover/me: a mover previewing their own profile the way customers see it.
-  const [reviews, setReviews] = useState<{ list: Review[]; avg: number; n: number } | null>(null), listingId = me ? (draft?.id ?? self?.id) : s.demo ? undefined : id;
+  const [reviews, setReviews] = useState<{ list: Review[]; avg: number; n: number } | null>(null), listingId = me ? (draft?.id ?? self?.id) : id;
   useEffect(() => { if (listingId) api.moverReviews(listingId).then((j) => setReviews({ avg: j.averageRating, n: j.totalReviews, list: j.reviews.map((x) => ({ id: x.id, rating: x.rating, comment: x.comment, customerName: x.customer_name, createdAt: x.created_at, moveDate: x.move_date, verified: !!x.verified, moverReply: x.mover_reply || '' })) })).catch(() => {}); }, [listingId]);
   useEffect(() => { if (me) call('/api/movers/by-email', { query: { email: getSession()?.email ?? '' } }).then((r) => setSelf(fromApi(r.record))).catch(() => {}); }, [me]);
   if (me && !self) return null;
@@ -40,5 +40,5 @@ export default function Profile() {
     {!!reviews && <View style={{ paddingHorizontal: 20, paddingBottom: 10 }}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 2 }}><H style={{ flex: 1 }}>Reviews</H>{reviews.n > 0 && <><StarRow n={Math.round(reviews.avg)} /><T bold>{reviews.avg.toFixed(1)}</T><T color={C.mut}>({reviews.n})</T></>}</View>
       {reviews.n ? <>{reviews.list.slice(0, 2).map((r) => <ReviewCard key={r.id} r={r} mover={m.name} />)}{reviews.n > 2 && <Btn kind="soft" title={`See all ${reviews.n} reviews`} onPress={() => router.push({ pathname: '/reviews/[id]', params: { id: listingId!, name: m.name } })} style={{ marginTop: 12 }} />}</> : <T color={C.mut} style={{ marginTop: 6 }}>No reviews yet. Reviews come from customers who booked this mover on PackRocket.</T>}</View>}
   </ScrollView>
-    {!me && <Dock>{!s.demo ? <Btn title={`Ask ${m.name}`} onPress={() => router.push({ pathname: '/details', params: { mover: m.id } })} /> : own ? <Btn title={s.move.status === 'booked' ? 'See your move plan' : 'View your request'} onPress={() => router.push(s.move.status === 'booked' ? '/moves' : '/offer')} /> : mine ? <Btn title="You already have a request open" disabled onPress={() => {}} /> : <Btn title={`Ask ${m.name}`} onPress={() => router.push({ pathname: '/details', params: { mover: m.id } })} />}</Dock>}</View>;
+    {!me && <Dock><Btn title={`Ask ${m.name}`} onPress={() => router.push({ pathname: '/details', params: { mover: m.id } })} /></Dock>}</View>;
 }

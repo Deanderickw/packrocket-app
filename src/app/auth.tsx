@@ -10,10 +10,10 @@ import { SvgXml } from 'react-native-svg';
 import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useAuth } from '../lib/auth';
 import type { Role } from '../lib/api';
-import { PRIVACY_URL, TERMS_URL } from '../lib/links';
+import { LEGAL_VERSION } from '../lib/legal';
 import { appleAvailable, Cancelled, type Provider, type Tokens } from '../lib/social';
 import { useStore } from '../lib/store';
-import { back, Btn, H, Icon, Round, T } from '../ui/kit';
+import { back, Btn, H, Icon, Round, T, useTopGap } from '../ui/kit';
 import { ErrorLine, Field } from '../ui/form';
 import { C, R } from '../ui/theme';
 
@@ -26,7 +26,7 @@ const WHY: Record<string, [string, string]> = {
   book: ['Sign in or sign up to book', 'No account yet? Continue below and we’ll create a free one. Your mover and offer stay just as they are.'],
 };
 export default function Auth() {
-  const p = useLocalSearchParams<{ as?: string; why?: string; mode?: string; next?: string }>(), mover = p.as === 'mover', a = useAuth(), { demo, setDemo } = useStore();
+  const p = useLocalSearchParams<{ as?: string; why?: string; mode?: string; next?: string }>(), mover = p.as === 'mover', a = useAuth();
   const [mode, setMode] = useState<'in' | 'up' | null>(p.mode === 'up' ? 'up' : mover ? 'in' : null), [busy, setBusy] = useState(false), [err, setErr] = useState(''), [note, setNote] = useState('');
   const [f, setF] = useState({ name: '', business: '', phone: '', zip: '', email: '', password: '' }), set = (k: keyof typeof f) => (v: string) => setF({ ...f, [k]: v });
   const [tried, setTried] = useState(false), [apple, setApple] = useState(false), [pending, setPending] = useState<Tokens | null>(null), [services, setServices] = useState<ServiceId[]>([]);
@@ -40,10 +40,9 @@ export default function Auth() {
       if (p.next && /^\/job\/[0-9a-f-]{36}$/i.test(p.next)) { const next = p.next; setTimeout(() => router.push(next as any), 0); }
       return;
     }
-    if (demo) setDemo(false);
     if (mover) { router.dismissAll(); router.replace('/'); } else back();
   };
-  const run = async (f: () => Promise<Role | void>) => { setBusy(true); setErr(''); try { const r = await f(); if (r) open(r); } catch (e: any) { if (!(e instanceof Cancelled)) setErr(e.message); } setBusy(false); };
+  const run = async (f: () => Promise<Role | void>) => { setBusy(true); setErr(''); try { const r = await f(); if (r) { recordLegal(r); open(r); } } catch (e: any) { if (!(e instanceof Cancelled)) setErr(e.message); } setBusy(false); };
   const social = (x: Provider) => run(async () => { if (!mover) return a.social(x); const r = await a.moverSocial(x); if (r.needsDetails) { setPending(r.needsDetails); return; } return r.role; });
   // A new mover's services are saved right after their account is made. If that save fails they
   // can still pick them later on their profile, so it never blocks signing up.
@@ -92,14 +91,18 @@ export default function Auth() {
         {!up && <Pressable accessibilityRole="button" onPress={forgot} style={{ height: 44, justifyContent: 'center' }}><T bold color={C.ink2}>Forgot password?</T></Pressable>}</>}
     {!mode && <ErrorLine text={err} />}
     <Pressable accessibilityRole="button" onPress={() => { setMode(up ? 'in' : 'up'); setErr(''); }} style={{ height: 44, justifyContent: 'center' }}><T>{up ? 'Already have an account? ' : mover ? 'Don’t have a mover account? ' : 'Don’t have an account? '}<T bold color={C.green}>{up ? 'Sign in' : mover ? 'Join as a mover' : 'Sign up'}</T></T></Pressable>
-    <T size={13} color={C.mut}>By continuing you agree to PackRocket's <T size={13} color={C.ink2} style={{ textDecorationLine: 'underline' }} onPress={() => Linking.openURL(TERMS_URL)}>Terms of Service</T> and <T size={13} color={C.ink2} style={{ textDecorationLine: 'underline' }} onPress={() => Linking.openURL(PRIVACY_URL)}>Privacy Policy</T>.</T>
+    <T size={13} color={C.mut}>{mode === 'in' ? 'By signing in, you agree to' : 'By creating an account, you agree to'} PackRocket's <T size={13} bold color={C.green} accessibilityRole="link" onPress={() => router.push('/legal/terms')}>Terms of Service</T> and acknowledge our <T size={13} bold color={C.green} accessibilityRole="link" onPress={() => router.push('/legal/privacy')}>Privacy Policy</T>.</T>
     <Pressable accessibilityRole="button" onPress={swap} style={({ pressed }) => ({ marginTop: 18, borderTopWidth: 1, borderColor: C.line, paddingTop: 16, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.6 : 1 })}>
       <Icon name={mover ? 'home' : 'truck'} color={C.ink2} /><View style={{ flex: 1 }}><T bold>{mover ? 'Planning a move?' : 'Sign in as a mover'}</T><T size={14} color={C.mut}>{mover ? 'Use a customer account instead' : 'Movers have their own account and dashboard'}</T></View><Icon name="chev" size={18} color={C.faint} /></Pressable>
   </Shell>;
 }
+// Records which version of the Terms and Privacy Policy this account agreed to, and when.
+// Kept once per version; a failure never blocks signing in.
+function recordLegal(role: Role) { call('/api/legal/accept', { body: { role, version: LEGAL_VERSION } }).catch(() => {}); }
 function Shell({ children }: { children: ReactNode }) {
+  const topGap = useTopGap(16);
   return <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: C.bg }}>
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingTop: 16, gap: 14, paddingBottom: 40 }}>
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingTop: topGap, gap: 14, paddingBottom: 40 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}><Round icon="close" label="Close" onPress={back} /></View>{children}
     </ScrollView></KeyboardAvoidingView>;
 }

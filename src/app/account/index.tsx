@@ -2,8 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Linking, Platform } from 'react-native';
 import { useAuth } from '../../lib/auth';
-import { DEMO_TOKEN } from '../../lib/demoMover';
-import { PRIVACY_URL, SUPPORT_EMAIL, TERMS_URL } from '../../lib/links';
+import { SUPPORT_EMAIL } from '../../lib/links';
 import { ErrorLine } from '../../ui/form';
 import { T } from '../../ui/kit';
 import { useMoverSignOut } from '../../ui/moverExit';
@@ -13,10 +12,10 @@ import { C } from '../../ui/theme';
 // Settings. A customer and a mover each see only their own pages. Sign out is always here,
 // even when nothing else on the page could load.
 export default function Settings() {
-  const a = useAuth(), moverOut = useMoverSignOut(), [err, setErr] = useState(''), mover = a.session?.role === 'mover', sample = a.session?.accessToken === DEMO_TOKEN;
+  const a = useAuth(), moverOut = useMoverSignOut(), [err, setErr] = useState(''), mover = a.session?.role === 'mover';
   const go = (p: string) => () => router.push(p as never);
   const signOut = async () => {
-    if (mover && !sample) return moverOut(); // back to the mover sign-in sheet, as before
+    if (mover) return moverOut(); // back to the mover sign-in sheet, as before
     await a.signOut(); if (router.canDismiss()) router.dismissAll(); router.replace('/');
   };
   const del = () => {
@@ -25,7 +24,6 @@ export default function Settings() {
     Alert.alert('Delete your account?', `Your sign-in, settings and saved addresses are removed${mover ? ', and your mover profile comes off PackRocket' : ''}. Booking and payment records are kept for support and disputes. This cannot be undone.`, [{ text: 'Keep my account', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: run }]);
   };
   if (!a.session) return <Screen title="Settings"><T color={C.mut}>Sign in to change your settings.</T></Screen>;
-  if (sample) return <Screen title="Settings"><T color={C.mut}>This is the sample mover. Nothing here is a real account.</T><Group><Row title="Leave the sample" onPress={signOut} /></Group></Screen>;
   return <Screen title="Settings">
     <T color={C.mut} style={{ marginTop: -10 }}>{mover ? 'Mover account' : 'Customer account'}</T>
     <Group title="Account">
@@ -45,8 +43,10 @@ export default function Settings() {
     <Group title="Privacy and help">
       <Row icon="shield" title="Privacy and security" sub="How you sign in, who sees what" onPress={go('/account/privacy')} />
       <Row icon="help" title="Help and support" sub={SUPPORT_EMAIL} onPress={() => Linking.openURL(`mailto:${SUPPORT_EMAIL}`)} />
-      <Row icon="doc" title="Terms and Conditions" onPress={() => Linking.openURL(TERMS_URL)} />
-      <Row icon="doc" title="Privacy Policy" onPress={() => Linking.openURL(PRIVACY_URL)} />
+    </Group>
+    <Group title="Legal">
+      <Row icon="doc" title="Terms of Service" onPress={go('/legal/terms')} />
+      <Row icon="doc" title="Privacy Policy" onPress={go('/legal/privacy')} />
     </Group>
     <ErrorLine text={err} />
     <Group>

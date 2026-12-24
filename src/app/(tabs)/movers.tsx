@@ -1,3 +1,4 @@
+import { currentPlace } from '../../lib/locate';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, ScrollView, TextInput, View } from 'react-native';
@@ -10,6 +11,7 @@ import { Deck } from '../../ui/Deck';
 import { Btn, Empty, H, Icon, Segments, Stars, T, Thumb } from '../../ui/kit';
 import { MoverMap } from '../../ui/MoverMap';
 import { useTabSpace } from '../../ui/TabBar';
+import { ErrorLine } from '../../ui/form';
 import { C } from '../../ui/theme';
 
 const MODES = ['Swipe', 'List', 'Map'] as const, SORTS = ['Best fit', 'Price', 'Rating'] as const;
@@ -54,6 +56,22 @@ function NoExact({ id, others, setService }: { id: ServiceId; others: Mover[]; s
   </ScrollView>;
 }
 
+// No location yet: ask for one first, rather than showing movers from other cities and states.
+// Location permission is asked only if they tap the button, after this explains why.
+function FindNearYou({ top }: { top: number }) {
+  const s = useStore(), [busy, setBusy] = useState(false), [err, setErr] = useState('');
+  const here = async () => { if (busy) return; setErr(''); setBusy(true); try { s.search(await currentPlace()); } catch (e: any) { setErr(e.message); } setBusy(false); };
+  return <ScrollView style={{ backgroundColor: '#fff' }} contentContainerStyle={{ paddingTop: top + 24, paddingHorizontal: 24, paddingBottom: 40, gap: 14 }}>
+    <Icon name="pin" size={32} color={C.green} />
+    <H size={30}>Find movers near you</H>
+    <T color={C.mut}>PackRocket shows moving companies that work where your move starts. Your location is only used to find them.</T>
+    <Btn title={busy ? 'Finding you…' : 'Use my current location'} disabled={busy} onPress={here} />
+    <Btn kind="outline" title="Enter city or ZIP code" onPress={() => router.push('/place')} />
+    <ErrorLine text={err} />
+    <T size={14} color={C.mut}>No account needed to look around. You'll sign in when you send a request.</T>
+  </ScrollView>;
+}
+
 export default function Movers() {
   const { top } = useSafeAreaInsets(), space = useTabSpace(), p = useLocalSearchParams<{ mode?: string; q?: string; service?: string }>(), s = useStore();
   const [mode, setMode] = useState<(typeof MODES)[number]>('Swipe'), [q, setQ] = useState(''), [sort, setSort] = useState<(typeof SORTS)[number]>('Best fit'), [index, setIndex] = useState(0);
@@ -62,7 +80,7 @@ export default function Movers() {
     if (p.service && serviceById(p.service)) { setService(p.service as ServiceId); setMode('List'); setQ(''); router.setParams({ service: undefined, mode: undefined }); return; }
     if (p.mode === 'List' || p.mode === 'Map') { setMode(p.mode); setQ(p.q ?? ''); router.setParams({ mode: undefined, q: undefined }); }
   }, [p.mode, p.q, p.service]);
-  useEffect(() => setIndex(0), [s.demo, s.place, service]);
+  useEffect(() => setIndex(0), [s.place, service]);
   useFocusEffect(useCallback(() => { s.refreshIfStale(); }, [s.refreshIfStale])); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Movers who offer the picked service, near the customer. Without a service, everyone nearby.
@@ -74,11 +92,12 @@ export default function Movers() {
   }, [q, sort, pool, s.move.items]);
   const sv = serviceById(service), noExact = !!service && !s.loading && s.movers.length > 0 && pool.length === 0;
 
+  if (!s.place) return <FindNearYou top={top} />;
   return <View style={{ flex: 1, backgroundColor: '#fff', paddingTop: top + 6, paddingBottom: 0 }}>
-    <View style={{ paddingHorizontal: 20, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><H size={28}>{s.move.date ? `Movers for ${shortDate(s.move.date).split(', ')[1]}` : s.demo && s.place ? `Movers near ${s.place.split(',')[0]}` : 'Movers'}</H><Pressable accessibilityRole="button" accessibilityLabel={s.move.date ? 'Edit your move date and addresses' : 'Add your move date and addresses'} onPress={() => router.push('/details')} style={({ pressed }) => ({ height: 40, borderRadius: 99, borderWidth: 1, borderColor: C.border, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: pressed ? C.fill : '#fff' })}><Icon name="pin" size={17} /><T size={15} bold>{s.move.date && s.move.from ? 'Move details' : 'Add move details'}</T></Pressable></View>
-    {!s.demo && <Pressable accessibilityRole="button" accessibilityLabel={`Looking for movers ${s.place ? 'near ' + s.place : 'anywhere'}. Change where to look.`} onPress={() => router.push('/place')} style={{ marginHorizontal: 20, marginTop: 4, height: 36, flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' }}><Icon name="map" size={16} color={C.mut} /><T size={15} color={C.mut}>{s.place ? `Near ${s.place}${s.within ? ` · within ${s.within} miles` : ''}` : 'Anywhere'}</T><T size={15} bold color={C.green}>Change</T></Pressable>}
+    <View style={{ paddingHorizontal: 20, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><H size={28}>{s.move.date ? `Movers for ${shortDate(s.move.date).split(', ')[1]}` : 'Movers'}</H><Pressable accessibilityRole="button" accessibilityLabel={s.move.date ? 'Edit your move date and addresses' : 'Add your move date and addresses'} onPress={() => router.push('/details')} style={({ pressed }) => ({ height: 40, borderRadius: 99, borderWidth: 1, borderColor: C.border, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: pressed ? C.fill : '#fff' })}><Icon name="pin" size={17} /><T size={15} bold>{s.move.date && s.move.from ? 'Move details' : 'Add move details'}</T></Pressable></View>
+    {<Pressable accessibilityRole="button" accessibilityLabel={`Looking for movers ${s.place ? 'near ' + s.place : 'anywhere'}. Change where to look.`} onPress={() => router.push('/place')} style={{ marginHorizontal: 20, marginTop: 4, height: 36, flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' }}><Icon name="map" size={16} color={C.mut} /><T size={15} color={C.mut}>{s.place ? `Near ${s.place}${s.within ? ` · within ${s.within} miles` : ''}` : 'Anywhere'}</T><T size={15} bold color={C.green}>Change</T></Pressable>}
     {!!sv && <View style={{ paddingHorizontal: 20, paddingTop: 6, flexDirection: 'row' }}><Pressable accessibilityRole="button" accessibilityLabel={`Showing movers for ${sv.label}. Clear this service.`} onPress={() => setService(undefined)} style={{ height: 38, borderRadius: 99, backgroundColor: C.ink, paddingLeft: 14, paddingRight: 10, flexDirection: 'row', alignItems: 'center', gap: 6 }}><T size={15} bold color="#fff">{sv.label}</T><Icon name="close" size={16} color="#fff" /></Pressable></View>}
-    {!s.demo && !s.place && !!sv && <Pressable accessibilityRole="button" onPress={() => router.push('/place')} style={{ marginHorizontal: 20, marginTop: 10, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: C.border, flexDirection: 'row', alignItems: 'center', gap: 12 }}><Icon name="pin" /><View style={{ flex: 1 }}><T bold>Set your location to find movers near you</T><T size={14} color={C.mut}>Showing movers everywhere for now.</T></View><Icon name="chev" color={C.mut} /></Pressable>}
+    {!s.place && !!sv && <Pressable accessibilityRole="button" onPress={() => router.push('/place')} style={{ marginHorizontal: 20, marginTop: 10, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: C.border, flexDirection: 'row', alignItems: 'center', gap: 12 }}><Icon name="pin" /><View style={{ flex: 1 }}><T bold>Set your location to find movers near you</T><T size={14} color={C.mut}>Showing movers everywhere for now.</T></View><Icon name="chev" color={C.mut} /></Pressable>}
     {!noExact && <View style={{ paddingHorizontal: 20, paddingVertical: 10 }}><Segments options={MODES} value={mode} onChange={setMode} /></View>}
     {s.loading ? <View style={{ flex: 1, justifyContent: 'center', gap: 12, padding: 24 }}><ActivityIndicator color={C.green} /><T color={C.mut} style={{ textAlign: 'center' }}>{s.waking ? 'Waking up PackRocket. This can take up to a minute.' : `Finding movers${s.place ? ` near ${s.place}` : ''}`}</T></View>
       : !s.movers.length ? <Empty title={s.failed ? 'PackRocket is taking a while' : 'No movers here yet'} text={s.failed ? 'Our server may still be waking up, or your connection dropped. Try again in a moment.' : s.place ? `We don't have movers near ${s.place} yet.${s.within < 100 ? ' Look farther, or pick another place.' : ' Try a bigger city close by.'}` : 'No movers listed yet. Check back soon.'} action={s.failed ? 'Try again' : s.place && s.within < 100 ? (s.within ? 'Look within 100 miles' : 'Look within 50 miles') : 'Look somewhere else'} onPress={s.failed ? s.retry : s.place && s.within < 100 ? () => s.setWithin(s.within ? 100 : 50) : () => router.push('/place')} />

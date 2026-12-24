@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View, type ScrollViewInstance } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getSession } from '../lib/api';
 import { shortDate } from '../lib/load';
@@ -10,7 +10,6 @@ import { viewingChat } from '../lib/push';
 import { unreadChanged } from '../lib/badge';
 import { router } from 'expo-router';
 import { useEffect } from 'react';
-import { useStore } from '../lib/store';
 import { safetyMenu } from '../lib/report';
 import { back, Empty, H, Round, T } from '../ui/kit';
 import { C } from '../ui/theme';
@@ -18,9 +17,9 @@ import { C } from '../ui/theme';
 const QUICK = ['32 inches at the turn', 'Park in the alley', "I'll text the gate code"];
 type Bubble = { id: string; mine: boolean; text: string; state?: 'sending' | 'failed' | 'sent' | 'delivered' | 'read' };
 const LABEL = { sending: 'Sending…', sent: 'Sent', delivered: 'Delivered', read: 'Read' } as const;
-// Chat for a booked move. With ?lead= it is a real conversation; without, the demo one.
+// Chat for a booked move.
 export default function Thread() {
-  const { lead } = useLocalSearchParams<{ lead?: string }>(), s = useStore(), demoMover = s.mover(s.move.moverId);
+  const { lead } = useLocalSearchParams<{ lead?: string }>();
   const live = useLive(() => api.thread(lead!), 6000, !!lead, lead ? `thread.${lead}` : undefined), role = getSession()?.role ?? 'customer';
   // Opening the chat marks it read on the server; recount the Messages badge right away, and again
   // whenever a new message from the other side arrives while it's open.
@@ -29,18 +28,19 @@ export default function Thread() {
   // While this chat is open, a push for a new message in it isn't shown as a banner.
   useEffect(() => { if (!lead) return; viewingChat(lead); return () => viewingChat(null); }, [lead]);
   const { top, bottom } = useSafeAreaInsets(), [text, setText] = useState(''), [pending, setPending] = useState<Bubble[]>([]), list = useRef<ScrollViewInstance>(null);
-  if (lead && !live.data) return live.error ? <Empty title="Can't open this chat" text={live.error} action="Go back" onPress={back} /> : null;
-  if (!lead && (!demoMover || s.move.status !== 'booked')) return <Empty title="Chat opens when you book" text="Until then, your number stays private." action="Go back" onPress={back} />;
-  const t = live.data?.lead, title = lead ? (role === 'mover' ? t!.customerName : t!.moverName) : demoMover!.name;
-  const sub = lead ? (t!.moveDate ? shortDate(t!.moveDate) : '') : `${shortDate(s.move.date)}, ${s.move.window}`;
+  if (lead && !live.data) return live.error ? <Empty title="Can't open this chat" text={live.error} action="Go back" onPress={back} />
+    : <View style={{ flex: 1, backgroundColor: '#fff', paddingTop: top + 8, paddingHorizontal: 14 }}><Round icon="back" label="Back" onPress={back} /><ActivityIndicator color={C.green} style={{ marginTop: 40 }} accessibilityLabel="Opening the conversation" /></View>;
+  if (!lead) return <Empty title="Chat opens when you book" text="Until then, your number stays private." action="Go back" onPress={back} />;
+  const t = live.data?.lead, title = role === 'mover' ? t!.customerName : t!.moverName;
+  const sub = t!.moveDate ? shortDate(t!.moveDate) : '';
   // The chat wears the mover's truck: its paint on the header and on your own bubbles, the company
   // name in its lettering. A mover who hasn't customized gets the same default paint as their card.
-  const truck = lead ? truckFor({ ...t!, id: t!.id ?? lead, listingId: t!.listingId ?? null, truckColor: t!.truckColor ?? '', truckFont: t!.truckFont ?? '', truckLine1: t!.truckLine1 ?? '', truckLine2: t!.truckLine2 ?? '', moverLogo: t!.moverLogo ?? '' }) : null;
-  const color = truck ? truck.color : demoMover!.color, onColor = truck ? truck.onColor : demoMover!.onColor, pale = lum(color) > 0.85;
-  const style = LETTERING.find((x) => truck ? x.key === truck.letterKey : x.font === demoMover!.font), branded = role === 'customer' && !!style;
+  const truck = truckFor({ ...t!, id: t!.id ?? lead, listingId: t!.listingId ?? null, truckColor: t!.truckColor ?? '', truckFont: t!.truckFont ?? '', truckLine1: t!.truckLine1 ?? '', truckLine2: t!.truckLine2 ?? '', moverLogo: t!.moverLogo ?? '' });
+  const color = truck.color, onColor = truck.onColor, pale = lum(color) > 0.85;
+  const style = LETTERING.find((x) => x.key === truck.letterKey), branded = role === 'customer' && !!style;
   const shown = branded && style!.caps ? title.toUpperCase() : title;
   const closed = !!lead && (!!live.data?.closed || t?.status === 'cancelled' || t?.status === 'declined');
-  const bubbles: Bubble[] = lead ? [...live.data!.messages.map((x) => ({ id: x.id, mine: x.sender_type === role, text: x.body, state: x.status })), ...pending] : s.move.messages.map((x) => ({ id: x.id, mine: x.mine, text: x.text }));
+  const bubbles: Bubble[] = [...live.data!.messages.map((x) => ({ id: x.id, mine: x.sender_type === role, text: x.body, state: x.status })), ...pending];
   // Your message shows at once as Sending. If it fails it stays, marked Not delivered, until you
   // tap it to try again; it never disappears or gets sent twice.
   const deliver = async (temp: Bubble) => {
@@ -49,8 +49,7 @@ export default function Thread() {
     catch { setPending((p) => p.map((x) => (x.id === temp.id ? { ...x, state: 'failed' } : x))); live.reload(); }
   };
   const send = async (raw: string) => {
-    const body = raw.trim(); if (!body || closed) return; setText('');
-    if (!lead) return s.say(body);
+    const body = raw.trim(); if (!body || closed || !lead) return; setText('');
     const temp: Bubble = { id: `p${Date.now()}`, mine: true, text: body, state: 'sending' }; setPending((p) => [...p, temp]);
     deliver(temp);
   };

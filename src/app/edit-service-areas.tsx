@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Switch, TextInput, View } from 'react-native';
 import { editPreview, findCities, forgetServiceArea, myServiceAreas, saveServiceAreas, stateLong, type AreaEdit, type City, type MoveTypes } from '../lib/serviceArea';
 import { ErrorLine } from '../ui/form';
-import { back, Btn, Dock, H, Icon, Round, T, tap } from '../ui/kit';
+import { back, Btn, Dock, H, Icon, Round, T, tap, useTopGap } from '../ui/kit';
 import { ServicePreview } from '../ui/ServiceMap';
 import { C } from '../ui/theme';
 
@@ -16,6 +16,7 @@ const TYPES: { key: keyof MoveTypes; title: string; sub: string }[] = [
 // Where a mover works. They pick real cities from a search (so the customer map is always right),
 // can serve several states, and say which kinds of moves they take. Saved to their PackRocket profile.
 export default function EditServiceAreas() {
+  const topGap = useTopGap(20);
   const [start, setStart] = useState<AreaEdit | null>(null), [a, setA] = useState<AreaEdit | null>(null), [loadErr, setLoadErr] = useState('');
   const [q, setQ] = useState(''), [hits, setHits] = useState<City[]>([]), [searching, setSearching] = useState(false), [note, setNote] = useState('');
   const [busy, setBusy] = useState(false), [err, setErr] = useState(''), [saved, setSaved] = useState(false);
@@ -56,7 +57,7 @@ export default function EditServiceAreas() {
   };
 
   return <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: '#fff' }}>
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 20, paddingBottom: 6 }}><H size={26}>Service areas</H><Round icon="close" label="Close" onPress={close} /></View>
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 20, paddingTop: topGap, paddingBottom: 6 }}><H size={26}>Service areas</H><Round icon="close" label="Close" onPress={close} /></View>
     {!a ? <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 30 }}>{loadErr ? <T color={C.mut} style={{ textAlign: 'center' }}>{loadErr}</T> : <ActivityIndicator color={C.green} />}</View> : <>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 30, gap: 12 }}>
         <T color={C.mut}>Customers see these places on your profile map. Add every city you take moves in.</T>

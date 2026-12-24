@@ -6,7 +6,6 @@ import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { call } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
-import { DEMO_TOKEN } from '../../lib/demoMover';
 import type { IconName } from '../../ui/icons';
 import { MoverTrouble } from '../../ui/moverExit';
 import { TabBar, useTabSpace } from '../../ui/TabBar';
@@ -26,7 +25,7 @@ function useUnread(on: boolean) {
 const ICONS: Record<string, IconName> = { index: 'home', requests: 'deck', calendar: 'cal', chats: 'chat', listing: 'user' };
 // The mover side of the app. Only a signed-in mover gets here.
 export default function ProLayout() {
-  const { ready, session } = useAuth(), space = useTabSpace(), unread = useUnread(ready && session?.role === 'mover' && session.accessToken !== DEMO_TOKEN);
+  const { ready, session } = useAuth(), space = useTabSpace(), unread = useUnread(ready && session?.role === 'mover' && true);
   if (!ready) return null;
   if (session?.role !== 'mover') return <Redirect href="/" />;
   // Leaving the profile editor with unsaved changes asks first.

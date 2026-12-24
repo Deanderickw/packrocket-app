@@ -3,13 +3,14 @@ import { ActivityIndicator, Alert, ScrollView, View } from 'react-native';
 import { call } from '../lib/api';
 import { offers, SERVICES, type ServiceId } from '../lib/services';
 import { ErrorLine } from '../ui/form';
-import { back, Btn, Dock, H, Round, T } from '../ui/kit';
+import { back, Btn, Dock, H, Round, T, useTopGap } from '../ui/kit';
 import { ServicePicker } from '../ui/ServicePicker';
 import { C } from '../ui/theme';
 
 // A mover's services. Customers who pick one of these under "Just need a hand?" find this mover.
 // Movers who never picked get a head start from the services they typed on their profile.
 export default function EditServices() {
+  const topGap = useTopGap(20);
   const [start, setStart] = useState<ServiceId[] | null>(null), [ids, setIds] = useState<ServiceId[]>([]), [loadErr, setLoadErr] = useState('');
   const [busy, setBusy] = useState(false), [err, setErr] = useState(''), [saved, setSaved] = useState(false);
   useEffect(() => {
@@ -27,7 +28,7 @@ export default function EditServices() {
   };
   const close = () => dirty ? Alert.alert('Leave without saving?', 'Your service changes will be lost.', [{ text: 'Keep editing', style: 'cancel' }, { text: 'Leave', style: 'destructive', onPress: back }]) : back();
   return <View style={{ flex: 1, backgroundColor: '#fff' }}>
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 20, paddingBottom: 6 }}><H size={26}>Services offered</H><Round icon="close" label="Close" onPress={close} /></View>
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 20, paddingTop: topGap, paddingBottom: 6 }}><H size={26}>Services offered</H><Round icon="close" label="Close" onPress={close} /></View>
     {!start ? <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 30 }}>{loadErr ? <T color={C.mut} style={{ textAlign: 'center' }}>{loadErr}</T> : <ActivityIndicator color={C.green} />}</View> : <>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 30, gap: 12 }}>
         <T color={C.mut}>Pick everything you do. Customers looking for these services will find you.</T>

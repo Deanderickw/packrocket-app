@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 import { paint } from '../lib/movers';
-import { back, Btn, H, Icon, Round, T, Truck } from '../ui/kit';
+import { back, Btn, H, Icon, Round, T, Truck, useTopGap } from '../ui/kit';
 import type { IconName } from '../ui/icons';
 import { C } from '../ui/theme';
 
@@ -12,8 +12,9 @@ const STEPS: [IconName, string, string][] = [
 ];
 // What joining as a mover means, before the separate mover registration.
 export default function Join() {
+  const topGap = useTopGap(16);
   const go = (mode: 'up' | 'in') => router.replace({ pathname: '/auth', params: { as: 'mover', mode } });
-  return <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ padding: 20, paddingTop: 16, gap: 16, paddingBottom: 40 }}>
+  return <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ padding: 20, paddingTop: topGap, gap: 16, paddingBottom: 40 }}>
     <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}><Round icon="close" label="Close" onPress={back} /></View>
     <H size={32}>Get moving jobs on PackRocket</H>
     <T color={C.mut} style={{ marginTop: -8 }}>Free to join. No subscription. Customers near you send requests, and you answer with your price.</T>

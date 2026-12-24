@@ -5,7 +5,6 @@ import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, Pressa
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { call, getSession } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
-import { DEMO_TOKEN } from '../../lib/demoMover';
 import { estimate } from '../../lib/load';
 import { fromApi, LETTERING, paint, signage, TRUCK_COLORS, type LetterKey } from '../../lib/movers';
 import { useStore } from '../../lib/store';
@@ -18,8 +17,6 @@ import { MoverTrouble, useMoverSignOut } from '../../ui/moverExit';
 import { HourlyInput, StartInput } from '../../ui/PriceInput';
 import { C } from '../../ui/theme';
 
-// In sample mode the picked file stays on the phone, so it is shown straight from where it is.
-const sample = () => getSession()?.accessToken === DEMO_TOKEN;
 type Look = 'letters' | 'logo' | 'crew';
 type Form = { business: string; pricing: Pricing; rate: string; start: string; crew: string; insurance: '' | 'insured' | 'on_request' | 'none'; color: string; side: Look; logo: string; cover: string; letters: LetterKey; line1: string; line2: string; description: string };
 const PRICING: { key: Pricing; title: string; sub: string }[] = [
@@ -88,8 +85,7 @@ export default function Listing() {
       await call('/api/update-listing', { body: { email, business_name: f.business.trim(), pricing_type: f.pricing,
         hourly_rate: f.pricing === 'hourly' ? Number(f.rate) : f.rate ? Number(f.rate) : null, starting_price: f.pricing === 'start' ? Number(f.start) : f.start ? Number(f.start) : null,
         crew_size: f.crew || null, insurance_status: f.insurance || null, truck_color: f.color, truck_look: f.side, truck_font: f.letters,
-        truck_line1: f.line1.trim(), truck_line2: f.line2.trim(), description: f.description,
-        ...(sample() ? { sample_logo: f.logo, sample_cover: f.cover, sample_photos: photos } : {}) } });
+        truck_line1: f.line1.trim(), truck_line2: f.line2.trim(), description: f.description } });
       // Read it back, so this screen shows exactly what's saved, then refresh customers' lists.
       const r = await call('/api/movers/by-email', { query: { email } }).catch(() => null);
       const v = r ? formFrom(r.record) : f; if (r) setRec(r.record);
@@ -103,7 +99,6 @@ export default function Listing() {
     const pick = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: kind === 'logo' ? 0.9 : 0.85, ...(kind === 'logo' ? {} : { allowsEditing: true, aspect: [4, 3] as [number, number] }) });
     if (pick.canceled) return;
     const asset = pick.assets[0];
-    if (sample()) { if (kind === 'photo') setPhotos((p) => [...p, asset.uri].slice(0, 5)); else setF((p) => p && { ...p, [kind]: asset.uri, side: kind === 'logo' ? 'logo' : 'crew' }); return; }
     const fd = new FormData(); fd.append('email', email);
     fd.append('file', { uri: asset.uri, name: asset.fileName ?? `${kind}.jpg`, type: asset.mimeType ?? 'image/jpeg' } as unknown as Blob);
     setBusy(kind); setErr('');
@@ -125,7 +120,7 @@ export default function Listing() {
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: bar ? 120 + bottom : 40 + bottom }}>
       {/* The truck scrolls away with the page, so it never covers what's being edited. */}
       <View style={{ backgroundColor: tint, paddingTop: top + 12, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
-        <View style={{ flex: 1 }}><H size={30}>How customers see you</H><T color={C.mut}>Your card and profile. Changes show here right away; customers see them after you save.</T></View>
+        <View style={{ flex: 1 }}><H size={width < 380 ? 25 : 30}>How customers see you</H><T color={C.mut}>Your card and profile. Changes show here right away; customers see them after you save.</T></View>
         <Pressable accessibilityRole="button" accessibilityLabel="Preview your profile as customers see it" onPress={() => router.push('/mover/me')} style={{ height: 40, borderRadius: 99, backgroundColor: '#fff', paddingHorizontal: 14, justifyContent: 'center' }}><T size={14} bold>Preview</T></Pressable>
         <Round icon="gear" label="Settings" bg="#fff" size={40} onPress={() => router.push('/account')} />
       </View>
@@ -150,7 +145,7 @@ export default function Listing() {
             {/* Script letters lean past their box, so the label gets room on both sides and a taller line. */}
             <T numberOfLines={1} style={{ fontFamily: l.font, fontSize: size, lineHeight: Math.round(size * 1.45), paddingHorizontal: l.key === 'script' ? 6 : 2, color: on ? '#fff' : C.ink }}>{l.caps ? l.label.toUpperCase() : l.label}</T>
           </Pressable>; })}</ScrollView>
-          <View style={{ flexDirection: 'row', gap: 10 }}><View style={{ flex: 1 }}><Field label="Top line" value={f.line1} onChange={(v) => set('line1', v.slice(0, 14))} placeholder="Otter" /></View><View style={{ flex: 1 }}><Field label="Bottom line" value={f.line2} onChange={(v) => set('line2', v.slice(0, 14))} placeholder="& Sons" /></View></View>
+          <View style={{ flexDirection: 'row', gap: 10 }}><View style={{ flex: 1 }}><Field label="Top line" value={f.line1} onChange={(v) => set('line1', v.slice(0, 14))} placeholder="Your company" /></View><View style={{ flex: 1 }}><Field label="Bottom line" value={f.line2} onChange={(v) => set('line2', v.slice(0, 14))} placeholder="Movers" /></View></View>
           <T size={14} color={C.mut}>Up to 14 letters a line. Pick the style closest to your logo.</T></>}
       </View>
 
