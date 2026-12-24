@@ -1,3 +1,5 @@
+import { enablePush, listenForTaps } from '../lib/push';
+import { DEMO_TOKEN } from '../lib/demoMover';
 import { AlfaSlabOne_400Regular } from '@expo-google-fonts/alfa-slab-one';
 import { BebasNeue_400Regular } from '@expo-google-fonts/bebas-neue';
 import { Righteous_400Regular } from '@expo-google-fonts/righteous';
@@ -8,12 +10,20 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { AuthProvider } from '../lib/auth';
+import { AuthProvider, useAuth } from '../lib/auth';
 import { StoreProvider } from '../lib/store';
 import { Launch } from '../ui/Launch';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
+// Tapping a notification opens its screen. A phone that already allowed notifications is
+// registered again for whoever signs in, so they go to the right account.
+function Push() {
+  const { session } = useAuth();
+  useEffect(() => listenForTaps(), []);
+  useEffect(() => { if (session?.email && session.accessToken !== DEMO_TOKEN) enablePush(false); }, [session?.email]); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
+}
 export default function Root() {
   const [ok, err] = useFonts({ AlfaSlabOne_400Regular, Gabarito_600SemiBold, Gabarito_700Bold, Gabarito_800ExtraBold, Yellowtail_400Regular, BebasNeue_400Regular, Righteous_400Regular });
   useEffect(() => { if (ok || err) SplashScreen.hideAsync().catch(() => {}); }, [ok, err]);
@@ -37,5 +47,5 @@ export default function Root() {
       <Stack.Screen name="auth" options={{ presentation: 'modal' }} />
       <Stack.Screen name="join" options={{ presentation: 'modal' }} />
       <Stack.Screen name="pro" options={{ animation: 'fade', gestureEnabled: false }} />
-    </Stack><Launch /></StoreProvider></AuthProvider></SafeAreaProvider>;
+    </Stack><Launch /><Push /></StoreProvider></AuthProvider></SafeAreaProvider>;
 }
