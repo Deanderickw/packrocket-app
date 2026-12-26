@@ -30,7 +30,7 @@ function LiveMoves() {
     {!!rate && <Pressable accessibilityRole="button" onPress={() => router.push(`/request/${rate.id}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 16, marginVertical: 8, borderTopWidth: 1, borderBottomWidth: 1, borderColor: C.line }}><Icon name="star" color="#B07D00" /><View style={{ flex: 1 }}><T bold>How did {rate.moverName} do?</T><T size={14} color={C.mut}>Rate your move. It takes under a minute.</T></View><Icon name="chev" size={20} /></Pressable>}
     {!session ? <View style={{ gap: 12, marginTop: 10 }}><T color={C.mut}>Sign in or sign up to see your requests and bookings.</T><Btn title="Sign in or sign up" onPress={() => router.push('/auth')} /></View>
       : loading && !data ? <T color={C.mut}>Loading</T> : error && !data ? <T color={C.mut}>{error}</T>
-      : !rows.length ? <View style={{ gap: 12, marginTop: 10 }}><T color={C.mut}>No requests yet. Add your stuff, then ask a mover for their price.</T><Btn title="Find my mover" onPress={() => router.push('/movers')} /></View>
+      : !rows.length ? <View style={{ gap: 12, marginTop: 10 }}><T color={C.mut}>No requests yet. Add what you’re moving, then ask a mover for their price.</T><Btn title="Find my mover" onPress={() => router.push('/movers')} /></View>
       : <>{open.map((r) => <LiveRow key={r.id} r={r} />)}{done.length > 0 && <><H size={20} style={{ marginTop: 24 }}>Earlier</H>{done.map((r) => <LiveRow key={r.id} r={r} onRemove={['cancelled', 'declined', 'completed', 'booked'].includes(r.status) ? () => remove(r) : undefined} />)}<T size={13} color={C.mut} style={{ marginTop: 8 }}>Swipe left on a finished or cancelled move to remove it from your list. Your mover keeps their record.</T></>}</>}
   </ScrollView>;
 }

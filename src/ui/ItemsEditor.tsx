@@ -7,7 +7,7 @@ import type { ArtName } from './art';
 import { Art, H, LoadedTruck, Round, T } from './kit';
 import { C } from './theme';
 
-// The truck inventory: the My stuff tab and the request form's "Add items" both use it.
+// The truck inventory: the My items tab and the request form's "Add items" both use it.
 export function ItemsEditor({ footer, onCancel, sheet, bottom = 0 }: { footer: (count: number) => ReactNode; onCancel?: () => void; sheet?: boolean; bottom?: number }) {
   const insets = useSafeAreaInsets(), top = sheet ? 4 : insets.top, { move, setItem } = useStore(), L = measure(move.items);
   return <View style={{ flex: 1, backgroundColor: '#fff' }}>

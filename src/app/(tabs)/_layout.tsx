@@ -27,7 +27,7 @@ export default function TabLayout() {
     <Tabs.Screen name="index" options={{ title: 'Home' }} />
     {/* Every tab leaves its own room at the bottom, so the page shows through the notch, like the map. */}
     <Tabs.Screen name="movers" options={{ title: 'Movers' }} />
-    <Tabs.Screen name="items" options={{ title: 'My stuff' }} />
+    <Tabs.Screen name="items" options={{ title: 'My items' }} />
     <Tabs.Screen name="moves" options={{ title: 'Moves' }} />
     <Tabs.Screen name="inbox" options={{ title: 'Messages' }} />
   </Tabs>;
