@@ -27,7 +27,7 @@ export function Row({ icon, title, sub, onPress, danger, right }: { icon?: IconN
   </Pressable>;
 }
 export function Toggle({ value, onChange, label, locked }: { value: boolean; onChange: (v: boolean) => void; label: string; locked?: boolean }) {
-  return <Switch accessibilityLabel={label} value={value} disabled={locked} onValueChange={onChange} trackColor={{ true: C.green, false: '#CBD7D0' }} />;
+  return <Switch accessibilityLabel={label} value={value} disabled={locked} onValueChange={onChange} trackColor={{ true: C.green, false: '#D6D6D6' }} />;
 }
 
 // A row of filter pills that scrolls sideways when the labels don't fit.

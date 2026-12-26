@@ -49,7 +49,7 @@ function Row({ c, role, archivedView, act }: { c: Convo; role: 'customer' | 'mov
   const preview = c.lastMessage ? `${c.lastMessage.senderType === role ? 'You: ' : ''}${c.lastMessage.body}` : 'Say hi';
   return <View style={{ overflow: 'hidden', borderBottomWidth: 1, borderColor: C.line }}>
     <View style={{ position: 'absolute', right: 0, top: 0, bottom: 0, flexDirection: 'row' }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${first.label} ${c.name}`} onPress={() => { shut(); act(c, first.a); }} style={{ width: ACTION, backgroundColor: '#5E6E66', alignItems: 'center', justifyContent: 'center' }}><T bold size={14} color="#fff">{first.label}</T></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${first.label} ${c.name}`} onPress={() => { shut(); act(c, first.a); }} style={{ width: ACTION, backgroundColor: '#5F6368', alignItems: 'center', justifyContent: 'center' }}><T bold size={14} color="#fff">{first.label}</T></Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel={`Delete ${c.name}`} onPress={() => { shut(); act(c, 'remove'); }} style={{ width: ACTION, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center' }}><T bold size={14} color="#fff">Delete</T></Pressable>
     </View>
     <Animated.View {...pan.panHandlers} style={{ transform: [{ translateX: x }], backgroundColor: '#fff' }}>

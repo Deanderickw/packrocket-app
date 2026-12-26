@@ -16,7 +16,7 @@ const shaped = (r: Region, w: number, h: number): Region => { const k = w / h, l
 function Canvas({ area, view, w, h, selected, onSelect, names }: { area: ServiceArea; view: Region; w: number; h: number; selected?: string; onSelect?: (n?: string) => void; names?: boolean }) {
   const pts = placed(area) as Placed[], shapes = coverage(area, pts), groups = group(pts, view, w, h), room = names ? roomFor(groups, view, w, h, selected) : new Set<string>();
   return <Svg width={w} height={h}>
-    <Rect width={w} height={h} fill="#EEF1EC" />
+    <Rect width={w} height={h} fill="#F3F3F3" />
     {shapes.map((s, i) => <Path key={i} d={path(s, view, w, h)} fill={FILL} stroke={EDGE} strokeWidth={1.25} fillRule="evenodd" />)}
     {(names ? groups : pts.map((p) => ({ key: p.name, towns: [p], lat: p.lat, lng: p.lng }))).map((g) => {
       const [x, y] = at(g.lat, g.lng, view, w, h);
@@ -50,7 +50,7 @@ export const ServiceFullMap = forwardRef<FullMapHandle, { area: ServiceArea; bot
       showAll: () => setView(undefined),
     }));
     const zoom = (k: number) => cur && setView({ ...cur, latitudeDelta: cur.latitudeDelta * k, longitudeDelta: cur.longitudeDelta * k });
-    return <View style={{ flex: 1, backgroundColor: '#EEF1EC' }} onLayout={(e: LayoutChangeEvent) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+    return <View style={{ flex: 1, backgroundColor: '#F3F3F3' }} onLayout={(e: LayoutChangeEvent) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
       {cur && <Canvas area={area} view={cur} w={size.w} h={h} selected={selected} onSelect={onSelect} names />}
       <View style={{ position: 'absolute', right: 16, top: 96, gap: 8 }}>
         {[['+', 0.55], ['−', 1.8]].map(([l, k]) => <Pressable key={l as string} accessibilityLabel={l === '+' ? 'Zoom in' : 'Zoom out'} onPress={() => zoom(k as number)} style={{ width: 40, height: 40, borderRadius: 10, backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' }}><T size={20} bold>{l as string}</T></Pressable>)}

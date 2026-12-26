@@ -37,8 +37,8 @@ function Checklist({ f }: { f: Record<string, any> }) {
   if (done === steps.length) return null;
   return <Pressable accessibilityRole="button" onPress={() => router.push('/pro/listing')} style={{ marginHorizontal: 20, marginTop: 20, paddingVertical: 16, borderBottomWidth: 1, borderColor: C.line, gap: 10 }}>
     <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><T bold>Finish your profile</T><T bold color={C.green}>{done} of {steps.length}</T></View>
-    <View style={{ height: 8, borderRadius: 8, backgroundColor: '#DCE5DF', overflow: 'hidden' }}><View style={{ width: `${(done / steps.length) * 100}%`, height: 8, backgroundColor: C.green }} /></View>
-    {steps.map(([t, ok]) => <View key={t} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><View style={{ width: 22, height: 22, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: ok ? C.green : '#fff', borderWidth: ok ? 0 : 1.5, borderColor: '#BCCBC2' }}>{ok && <Icon name="check" size={13} color="#fff" />}</View><T size={15} color={ok ? C.mut : C.ink} style={{ flex: 1, textDecorationLine: ok ? 'line-through' : 'none' }}>{t}</T></View>)}
+    <View style={{ height: 8, borderRadius: 8, backgroundColor: '#E5E5E5', overflow: 'hidden' }}><View style={{ width: `${(done / steps.length) * 100}%`, height: 8, backgroundColor: C.green }} /></View>
+    {steps.map(([t, ok]) => <View key={t} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><View style={{ width: 22, height: 22, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: ok ? C.green : '#fff', borderWidth: ok ? 0 : 1.5, borderColor: '#D0D0D0' }}>{ok && <Icon name="check" size={13} color="#fff" />}</View><T size={15} color={ok ? C.mut : C.ink} style={{ flex: 1, textDecorationLine: ok ? 'line-through' : 'none' }}>{t}</T></View>)}
     <T size={14} color={C.mut}>Complete profiles get more requests. 3+ photos earn a "real photos" tag.</T>
   </Pressable>;
 }

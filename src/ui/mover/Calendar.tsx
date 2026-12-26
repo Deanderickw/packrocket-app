@@ -45,7 +45,7 @@ export function MoverCalendar() {
           const n = onDay(d).length, ask = pending.some((j) => j.move_date === d), isOff = off.has(d), sel = d === picked, past = d < today;
           return <Pressable key={d} accessibilityRole="button" accessibilityState={{ selected: sel }} accessibilityLabel={`${new Date(d + 'T12:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}${n ? `, ${n} booked` : ''}${ask ? ', open request' : ''}${isOff ? ', unavailable' : ''}`} onPress={() => { tap(); setPicked(d); }} style={{ width: `${100 / 7}%`, height: 48, alignItems: 'center', justifyContent: 'center' }}>
             <View style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: sel ? C.ink : n ? C.green : 'transparent', borderWidth: d === today && !sel ? 1.5 : 0, borderColor: C.green }}>
-              <T size={15} bold={!!n || sel} color={sel || n ? '#fff' : isOff || past ? '#A9B5AE' : C.ink} style={isOff ? { textDecorationLine: 'line-through' } : undefined}>{Number(d.slice(8))}</T>
+              <T size={15} bold={!!n || sel} color={sel || n ? '#fff' : isOff || past ? '#A8A8A8' : C.ink} style={isOff ? { textDecorationLine: 'line-through' } : undefined}>{Number(d.slice(8))}</T>
             </View>
             {ask && <View style={{ position: 'absolute', bottom: 2, width: 5, height: 5, borderRadius: 3, backgroundColor: '#D98E04' }} />}
           </Pressable>;

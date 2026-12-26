@@ -128,7 +128,7 @@ export default function Listing() {
       <View style={{ backgroundColor: tint, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 18, gap: 12 }}>
         <T bold>Truck color</T>
         <View style={{ gap: 14 }}>{[TRUCK_COLORS.slice(0, 4), TRUCK_COLORS.slice(4, 8)].map((row, i) => <View key={i} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>{row.map((c) => <Pressable key={c} accessibilityRole="radio" accessibilityLabel={`Truck color ${c}`} accessibilityState={{ checked: c === f.color }} onPress={() => { tap(); set('color', c); }}
-          style={{ width: swatch, height: swatch, borderRadius: swatch, backgroundColor: c, borderWidth: c === f.color ? 4 : 0, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>{c === f.color && <Icon name="check" size={20} color={c === '#10261A' ? '#fff' : '#10261A'} />}</Pressable>)}</View>)}</View>
+          style={{ width: swatch, height: swatch, borderRadius: swatch, backgroundColor: c, borderWidth: c === f.color ? 4 : 0, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>{c === f.color && <Icon name="check" size={20} color={c === '#141414' ? '#fff' : '#141414'} />}</Pressable>)}</View>)}</View>
         <T bold style={{ marginTop: 4 }}>Pick your look</T>
         <Segments options={['Lettering', 'Logo', 'Crew photo'] as const} value={f.side === 'logo' ? 'Logo' : f.side === 'crew' ? 'Crew photo' : 'Lettering'} onChange={(v) => set('side', v === 'Logo' ? 'logo' : v === 'Crew photo' ? 'crew' : 'letters')} />
         <T size={14} color={C.mut} style={{ marginTop: -4 }}>{f.side === 'crew' ? 'A picture of your crew shows in place of the truck.' : f.side === 'logo' ? 'Your logo goes on the side of your truck.' : 'Your business name on your truck, in the style you pick.'}</T>
@@ -187,7 +187,7 @@ export default function Listing() {
         <H style={{ marginTop: 14 }}>Photos of your work</H>
         <View style={{ gap: 4 }}><T bold>{photos.length >= 3 ? 'Your card shows a "real photos" tag' : `Add ${3 - photos.length} more ${3 - photos.length === 1 ? 'photo' : 'photos'} for a "real photos" tag`}</T><T size={14} color={C.mut}>Customers tap your card to see them. These save as soon as you add them.</T></View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>{photos.map((u) => <Pressable key={u} accessibilityRole="button" accessibilityLabel="Remove photo" onLongPress={() => removePhoto(u)} onPress={() => removePhoto(u)}><Image source={{ uri: u }} style={{ width: 106, height: 80, borderRadius: 12, backgroundColor: C.fill }} /></Pressable>)}
-          {photos.length < 5 && <Pressable accessibilityRole="button" onPress={() => upload('photo')} disabled={!!busy} style={{ width: 106, height: 80, borderRadius: 12, borderWidth: 2, borderStyle: 'dashed', borderColor: '#A9BBB0', alignItems: 'center', justifyContent: 'center' }}>{busy === 'photo' ? <ActivityIndicator color={C.green} /> : <><Icon name="plus" /><T size={13} bold>Add photo</T></>}</Pressable>}</View>
+          {photos.length < 5 && <Pressable accessibilityRole="button" onPress={() => upload('photo')} disabled={!!busy} style={{ width: 106, height: 80, borderRadius: 12, borderWidth: 2, borderStyle: 'dashed', borderColor: '#A8A8A8', alignItems: 'center', justifyContent: 'center' }}>{busy === 'photo' ? <ActivityIndicator color={C.green} /> : <><Icon name="plus" /><T size={13} bold>Add photo</T></>}</Pressable>}</View>
         <T size={14} color={C.mut}>Up to 5. Tap a photo to remove it.</T>
       </View>
     </ScrollView>

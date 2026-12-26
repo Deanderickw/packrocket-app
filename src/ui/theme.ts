@@ -1,6 +1,8 @@
 import { Platform } from 'react-native';
-export const C = { green: '#00853E', ink: '#10261A', night: '#0A2416', night2: '#1F4330', mut: '#5A6B61', line: '#E3E9E5', fill: '#EEF4F0', mint: '#E1F3E8', kraft: '#D9AE7A', sand: '#F8EFE0', onGreen: '#E4F7EB', red: '#C93A22', bg: '#FFFFFF', border: '#BCCBC2', faint: '#9DB0A4', ink2: '#2B3F33' };
+// PackRocket palette: signature green for actions and active states, white surfaces, charcoal text and icons,
+// neutral grays for secondary text, lines and quiet fills. Red only for errors. Mover truck colors live in lib/movers.ts.
+export const C = { green: '#00853E', ink: '#141414', night: '#141414', night2: '#2A2A2A', mut: '#5F6368', line: '#E5E5E5', fill: '#F3F3F3', mint: '#F3F3F3', kraft: '#D9AE7A', sand: '#F3F3F3', onGreen: 'rgba(255,255,255,0.88)', red: '#C93A22', bg: '#FFFFFF', border: '#D0D0D0', faint: '#9AA0A6', ink2: '#2B2B2B' };
 // Extra names used by the sign-in screens, set to the existing palette.
 export const R = { s: 8, m: 16, l: 18 };
 export const F = { h6: 'Gabarito_600SemiBold', h7: 'Gabarito_700Bold', h8: 'Gabarito_800ExtraBold', slab: 'AlfaSlabOne_400Regular', script: 'Yellowtail_400Regular', tall: 'BebasNeue_400Regular', retro: 'Righteous_400Regular' };
-export const shadow = Platform.select({ web: { boxShadow: '0 4px 14px rgba(16,38,26,.14)' } as object, default: { shadowColor: '#10261A', shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 5 } } });
+export const shadow = Platform.select({ web: { boxShadow: '0 4px 14px rgba(0,0,0,.10)' } as object, default: { shadowColor: '#000', shadowOpacity: 0.10, shadowRadius: 12, shadowOffset: { width: 0, height: 5 } } });

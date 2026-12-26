@@ -54,7 +54,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, icons, badg
   return <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: BAR + bottom }}>
     <AnimatedSvg width={width * 2} height={BAR + bottom + 2} style={[StyleSheet.absoluteFill, { width: width * 2, transform: [{ translateX: notchX }] }]}>
       <Path d={barPath(width)} fill="#fff" />
-      <Path d={edgePath(width)} stroke="#DCE5DF" strokeWidth={1} fill="none" />
+      <Path d={edgePath(width)} stroke="#E5E5E5" strokeWidth={1} fill="none" />
     </AnimatedSvg>
     <Animated.View pointerEvents="none" style={[styles.ball, { transform: [{ translateX: ballX }, { scale: swell }] }]}><Icon name={activeIcon} color="#fff" size={21} /></Animated.View>
     <View style={{ flexDirection: 'row', height: BAR }}>
