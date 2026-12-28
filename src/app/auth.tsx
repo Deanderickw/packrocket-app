@@ -23,7 +23,7 @@ const G = '<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><path fil
 // Whichever one is used, the account's role decides where the app goes next.
 const WHY: Record<string, [string, string]> = {
   send: ['Sign in or sign up to send your request', 'No account yet? Continue below and we’ll create a free one. Your list, date and addresses stay just as they are.'],
-  book: ['Sign in or sign up to book', 'No account yet? Continue below and we’ll create a free one. Your mover and offer stay just as they are.'],
+  book: ['Sign in or sign up to connect', 'No account yet? Continue below and we’ll create a free one. Your mover and offer stay just as they are.'],
 };
 export default function Auth() {
   const p = useLocalSearchParams<{ as?: string; why?: string; mode?: string; next?: string }>(), mover = p.as === 'mover', a = useAuth();
@@ -52,7 +52,7 @@ export default function Auth() {
   const swap = () => router.replace({ pathname: '/auth', params: mover ? {} : { as: 'mover' } });
 
   // A new mover who used Apple or Google adds their business here.
-  if (pending) return <Shell><H size={30}>About your business</H><T color={C.mut} style={{ marginTop: -6 }}>Signed in as {pending.email}. Customers see your business name. Your phone stays private until a customer books you.</T>
+  if (pending) return <Shell><H size={30}>About your business</H><T color={C.mut} style={{ marginTop: -6 }}>Signed in as {pending.email}. Customers see your business name. Your phone stays private until a customer connects with you.</T>
     <Field label="Business name" value={f.business} onChange={set('business')} auto="organization" />
     <Field label="Business phone" value={f.phone} onChange={set('phone')} phone />
     <Field label="ZIP code you work from" value={f.zip} onChange={(v) => set('zip')(v.replace(/\D/g, '').slice(0, 5))} keyboard="number-pad" auto="postal-code" />
@@ -81,7 +81,7 @@ export default function Auth() {
     {!mode ? <Btn kind="outline" title="Sign in with email" onPress={() => setMode('in')} />
       : <><View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginVertical: 2 }}><View style={{ flex: 1, height: 1, backgroundColor: C.line }} /><T size={14} color={C.mut}>{up ? 'Or create an account with email' : 'Or use email'}</T><View style={{ flex: 1, height: 1, backgroundColor: C.line }} /></View>
         {up && <Field label="Your name" value={f.name} onChange={set('name')} auto="name" textContentType="name" error={show('name')} />}
-        {up && mover && <><Field label="Business name" value={f.business} onChange={set('business')} auto="organization" error={show('business')} /><Field label="Business phone" value={f.phone} onChange={set('phone')} phone hint="Customers see it only after they book you." error={show('phone')} /><Field label="ZIP code you work from" value={f.zip} onChange={(v) => set('zip')(v.replace(/\D/g, '').slice(0, 5))} keyboard="number-pad" auto="postal-code" error={show('zip')} /></>}
+        {up && mover && <><Field label="Business name" value={f.business} onChange={set('business')} auto="organization" error={show('business')} /><Field label="Business phone" value={f.phone} onChange={set('phone')} phone hint="Customers see it only after they connect with you." error={show('phone')} /><Field label="ZIP code you work from" value={f.zip} onChange={(v) => set('zip')(v.replace(/\D/g, '').slice(0, 5))} keyboard="number-pad" auto="postal-code" error={show('zip')} /></>}
         <Field label="Email" value={f.email} onChange={set('email')} keyboard="email-address" autoCapitalize="none" auto="email" textContentType="emailAddress" error={show('email')} />
         <Field label="Password" value={f.password} onChange={set('password')} secure autoCapitalize="none" auto={up ? 'new-password' : 'current-password'} textContentType={up ? 'newPassword' : 'password'} returnKeyType="go" onSubmitEditing={go} error={show('password')} />
         {up && <PasswordRules value={f.password} />}

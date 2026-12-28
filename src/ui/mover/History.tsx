@@ -25,7 +25,7 @@ export function MoverHistory() {
   const term = q.trim().toLowerCase(), [gone, setGone] = useState<string[]>([]), [err, setErr] = useState('');
   // Finished, declined or cancelled moves can come off this list. The customer and PackRocket keep their records.
   const removable = (j: Job) => ['cancelled', 'declined', 'completed'].includes(j.status) || (j.status === 'booked' && j.move_date < today());
-  const remove = (j: Job) => confirmRemove('Remove from your history?', `${j.customer_name}'s move comes off your history. They keep their record, and PackRocket keeps the booking for support.`, async () => {
+  const remove = (j: Job) => confirmRemove('Remove from your history?', `${j.customer_name}'s move comes off your history. They keep their record, and PackRocket keeps a record for support.`, async () => {
     setErr(''); setGone((g) => [...g, j.id]);
     try { await more.threadState(j.id, 'remove_history'); await live.reload(); } catch (e: any) { setErr(e.message); setGone((g) => g.filter((x) => x !== j.id)); }
   });

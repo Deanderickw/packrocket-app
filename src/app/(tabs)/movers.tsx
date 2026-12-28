@@ -50,7 +50,7 @@ function NoExact({ id, others, setService }: { id: ServiceId; others: Mover[]; s
     </View>}
     {others.length > 0 && <View style={{ marginTop: 8 }}>
       <H>Movers{where}</H>
-      <T size={14} color={C.mut}>These movers don't list {sv.label.toLowerCase()}. Ask before you book.</T>
+      <T size={14} color={C.mut}>These movers don't list {sv.label.toLowerCase()}. Ask before you hire one.</T>
       {others.map((m) => <Row key={m.id} m={m} note={`Doesn't list ${sv.short.toLowerCase()}`} />)}
     </View>}
   </ScrollView>;

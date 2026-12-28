@@ -14,7 +14,7 @@ const STEPS: [string, string, string?][] = [
 export default function Safety() {
   const { top } = useSafeAreaInsets();
   return <ScrollView style={{ backgroundColor: '#fff' }} contentContainerStyle={{ paddingBottom: 40 }}>
-    <View style={{ backgroundColor: C.night, paddingTop: top + 12, paddingHorizontal: 20, paddingBottom: 26 }}><Round icon="back" label="Back" bg="#fff" onPress={back} /><H size={34} color="#fff" style={{ marginTop: 18 }}>Safety and trust</H><T color="#E0E0E0" style={{ marginTop: 8 }}>How to check a mover before you book.</T></View>
+    <View style={{ backgroundColor: C.night, paddingTop: top + 12, paddingHorizontal: 20, paddingBottom: 26 }}><Round icon="back" label="Back" bg="#fff" onPress={back} /><H size={34} color="#fff" style={{ marginTop: 18 }}>Safety and trust</H><T color="#E0E0E0" style={{ marginTop: 8 }}>How to check a mover before you hire them.</T></View>
     <View style={{ padding: 20, gap: 12 }}>
       <H>What PackRocket does</H>
       <T>PackRocket helps you find and compare local movers. Licensing, insurance and other credentials are the mover's to provide and yours to confirm. Any agreement for a move is between you and the mover you choose.</T>

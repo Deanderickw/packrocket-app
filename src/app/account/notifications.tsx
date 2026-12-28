@@ -13,14 +13,14 @@ const KINDS: Record<'customer' | 'mover', { k: PrefKind; title: string; sub: str
   customer: [
     { k: 'messages', title: 'New messages', sub: 'From your mover' },
     { k: 'offers', title: 'Pricing offers', sub: 'A mover sends a price, or can\'t take the move' },
-    { k: 'bookings', title: 'Booking confirmations', sub: 'Your move is officially booked' },
+    { k: 'bookings', title: 'Connections and hires', sub: 'You connect with a mover or hire one' },
     { k: 'reminders', title: 'Move reminders', sub: 'The day before, and asking for a review after' },
     { k: 'promos', title: 'News and offers from PackRocket', sub: 'Off unless you turn it on' },
   ],
   mover: [
     { k: 'requests', title: 'Moving requests', sub: 'A customer sends you a request' },
     { k: 'messages', title: 'New messages', sub: 'From your customers' },
-    { k: 'bookings', title: 'Booking confirmations', sub: 'A customer accepts your offer and pays' },
+    { k: 'bookings', title: 'Connections and hires', sub: 'A customer connects with you or hires you' },
     { k: 'cancellations', title: 'Cancellations', sub: 'A customer cancels' },
     { k: 'reminders', title: 'Move reminders', sub: 'The day before a booked move' },
     { k: 'approval', title: 'Approval and verification', sub: 'Your profile goes live or gets verified' },
@@ -49,6 +49,6 @@ export default function Notifications() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Toggle label={`${title}: email`} value={p.email[k]} locked={required.includes(k)} onChange={(v) => set('email', k, v)} /><T size={15}>{required.includes(k) ? 'Email, always on' : 'Email'}</T></View>
       </View>
     </View>)}
-    {p && <Group note="Password resets, payment receipts, booking confirmation emails and approval emails always go out, because they're records of your account. PackRocket doesn't send news and offers yet; when it does, only people who turn it on get them." ><View /></Group>}
+    {p && <Group note="Password resets, payment receipts, connection and hire emails and approval emails always go out, because they're records of your account. PackRocket doesn't send news and offers yet; when it does, only people who turn it on get them." ><View /></Group>}
   </Screen>;
 }

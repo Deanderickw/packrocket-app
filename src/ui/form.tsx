@@ -24,7 +24,7 @@ export function Choice({ title, sub, on, onPress }: { title: string; sub?: strin
 }
 const CHIP: Record<string, [string, string, string]> = {
   // [label, dot color, text color]
-  sent: ['Waiting for reply', '#D99A2B', C.ink], offered: ['Offer in', C.green, C.ink], booked: ['Booked', C.green, C.green],
+  sent: ['Waiting for reply', '#D99A2B', C.ink], offered: ['Offer in', C.green, C.ink], booked: ['Hired', C.green, C.green],
   declined: ['Not available', '#BDBDBD', C.mut], cancelled: ['Canceled', '#BDBDBD', C.mut], completed: ['Done', '#BDBDBD', C.mut],
 };
 export const StatusChip = ({ status, mover }: { status: string; mover?: boolean }) => {
@@ -44,7 +44,7 @@ export const StarRow = ({ n, size = 16 }: { n: number; size?: number }) => <View
 export function ReviewCard({ r, mover }: { r: Review; mover?: string }) {
   const when = (r.moveDate || r.createdAt || '').slice(0, 10);
   return <View style={{ paddingVertical: 14, borderBottomWidth: 1, borderColor: C.line, gap: 6 }}>
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><StarRow n={r.rating} /><T bold size={15} style={{ flex: 1 }}>{r.customerName}</T>{r.verified && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Icon name="check" size={13} color={C.green} /><T size={13} color={C.mut}>Booked on PackRocket</T></View>}</View>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><StarRow n={r.rating} /><T bold size={15} style={{ flex: 1 }}>{r.customerName}</T>{r.verified && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Icon name="check" size={13} color={C.green} /><T size={13} color={C.mut}>Verified customer</T></View>}</View>
     {!!r.comment && <T>{r.comment}</T>}
     {!!when && <T size={13} color={C.mut}>{r.moveDate ? 'Moved ' : ''}{niceDate(when)}</T>}
     {!!r.moverReply && <View style={{ borderLeftWidth: 2, borderColor: C.line, paddingLeft: 12, marginTop: 4 }}><T size={14} bold>{mover ? `${mover} replied` : 'Mover replied'}</T><T size={15}>{r.moverReply}</T></View>}

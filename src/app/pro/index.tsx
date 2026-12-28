@@ -17,7 +17,7 @@ const KEY: Record<(typeof RANGES)[number], string> = { 'This month': 'month', 'L
 const money = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
 const mins = (m: number | null) => m == null ? '–' : m < 60 ? `${Math.round(m)} min` : m < 48 * 60 ? `${(m / 60).toFixed(m < 600 ? 1 : 0)} hr` : `${Math.round(m / 1440)} days`;
 const first = (n: string) => (n || 'A customer').split(' ')[0];
-const what = (j: Job) => ({ sent: `${first(j.customer_name)} sent a request`, offered: `You sent ${first(j.customer_name)} a price`, booked: `${first(j.customer_name)} booked you`, declined: `You declined ${first(j.customer_name)}`, cancelled: `${first(j.customer_name)} cancelled`, completed: `${first(j.customer_name)}'s move is done` } as Record<string, string>)[j.status] ?? first(j.customer_name);
+const what = (j: Job) => ({ sent: `${first(j.customer_name)} sent a request`, offered: `You sent ${first(j.customer_name)} a price`, booked: `${first(j.customer_name)} hired you`, declined: `You declined ${first(j.customer_name)}`, cancelled: `${first(j.customer_name)} cancelled`, completed: `${first(j.customer_name)}'s move is done` } as Record<string, string>)[j.status] ?? first(j.customer_name);
 
 // The mover's Home: how the business is doing, from their own requests, bookings and reviews.
 export default function Home() {
@@ -36,7 +36,7 @@ export default function Home() {
     <View style={{ gap: 4 }}>
       <T size={14} bold color={C.mut}>Next move</T>
       {next ? <Row title={`${shortDate(next.move_date)}${next.offer_window ? `, ${next.offer_window}` : ''}`} sub={`${next.customer_name}${next.offer_total ? ` · ${money(Number(next.offer_total))}` : ''}`} onPress={() => router.push(`/job/${next.id}`)} />
-        : <T color={C.mut}>{jobs.data ? 'No booked moves coming up. A move shows here once the customer pays the booking fee.' : ' '}</T>}
+        : <T color={C.mut}>{jobs.data ? 'No hired moves coming up. A move shows here once a customer hires you.' : ' '}</T>}
     </View>
 
     <Chips options={RANGES} value={range} onChange={setRange} />
@@ -45,7 +45,7 @@ export default function Home() {
     : s && <>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', borderTopWidth: 1, borderColor: C.line }}>
         <Stat v={String(s.requests)} label="Moving requests" />
-        <Stat v={String(s.booked)} label="Confirmed bookings" />
+        <Stat v={String(s.booked)} label="Hired moves" />
         <Stat v={String(s.upcoming)} label="Upcoming moves" />
         <Stat v={String(s.completed)} label="Completed moves" />
         <Stat v={String(s.cancelled)} label="Cancelled" />
@@ -55,9 +55,9 @@ export default function Home() {
       </View>
       <View style={{ gap: 2 }}><H size={24}>{money(s.agreedValue)}</H><T size={13} color={C.mut}>Agreed price of completed moves. This is what you and your customers settled on; PackRocket doesn't collect it, so it isn't counted as money received.</T></View>
       <View style={{ gap: 8 }}><H size={18}>Completed moves by month</H><MonthBars data={s.monthly} a="completed" aLabel="completed" /></View>
-      <View style={{ gap: 8 }}><H size={18}>Requests and bookings by month</H><MonthBars data={s.monthly} a="requests" b="booked" aLabel="Requests" bLabel="Booked" /></View>
+      <View style={{ gap: 8 }}><H size={18}>Requests and hires by month</H><MonthBars data={s.monthly} a="requests" b="booked" aLabel="Requests" bLabel="Hired" /></View>
       <View style={{ gap: 10 }}><H size={18}>How requests ended</H><Donut parts={[
-        { label: 'Booked', n: s.booked, color: C.green },
+        { label: 'Hired', n: s.booked, color: C.green },
         { label: 'Still open', n: s.open, color: '#D98E04' },
         { label: 'Declined', n: s.declined, color: C.night2 },
         { label: 'Cancelled', n: s.cancelled, color: C.red },

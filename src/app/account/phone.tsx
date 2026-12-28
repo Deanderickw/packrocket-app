@@ -22,7 +22,7 @@ export default function Phone() {
   return <Screen title="Phone number">
     {ready && <View style={{ gap: 14 }}>
       <Field label="Phone" value={phone} onChange={(v) => setPhone(formatPhone(v, phone))} phone />
-      <T size={14} color={C.mut}>{role === 'mover' ? 'Customers see this number after they book you.' : 'Movers see your number only after you book them. It fills in your next request.'}</T>
+      <T size={14} color={C.mut}>{role === 'mover' ? 'Customers see this number after they connect with you.' : 'Movers see your number only after you connect with them. It fills in your next request.'}</T>
       <ErrorLine text={err} />{!!done && <T bold color={C.green} accessibilityLiveRegion="polite">{done}</T>}
       <Btn title={busy ? 'Saving' : 'Save'} disabled={busy} onPress={save} />
     </View>}

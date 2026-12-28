@@ -43,7 +43,7 @@ export function MoverCalendar() {
         {cells.map((d, i) => {
           if (!d) return <View key={`e${i}`} style={{ width: `${100 / 7}%`, height: 48 }} />;
           const n = onDay(d).length, ask = pending.some((j) => j.move_date === d), isOff = off.has(d), sel = d === picked, past = d < today;
-          return <Pressable key={d} accessibilityRole="button" accessibilityState={{ selected: sel }} accessibilityLabel={`${new Date(d + 'T12:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}${n ? `, ${n} booked` : ''}${ask ? ', open request' : ''}${isOff ? ', unavailable' : ''}`} onPress={() => { tap(); setPicked(d); }} style={{ width: `${100 / 7}%`, height: 48, alignItems: 'center', justifyContent: 'center' }}>
+          return <Pressable key={d} accessibilityRole="button" accessibilityState={{ selected: sel }} accessibilityLabel={`${new Date(d + 'T12:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}${n ? `, ${n} hired` : ''}${ask ? ', open request' : ''}${isOff ? ', unavailable' : ''}`} onPress={() => { tap(); setPicked(d); }} style={{ width: `${100 / 7}%`, height: 48, alignItems: 'center', justifyContent: 'center' }}>
             <View style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: sel ? C.ink : n ? C.green : 'transparent', borderWidth: d === today && !sel ? 1.5 : 0, borderColor: C.green }}>
               <T size={15} bold={!!n || sel} color={sel || n ? '#fff' : isOff || past ? '#A8A8A8' : C.ink} style={isOff ? { textDecorationLine: 'line-through' } : undefined}>{Number(d.slice(8))}</T>
             </View>
@@ -52,7 +52,7 @@ export function MoverCalendar() {
         })}
       </View>
       <View style={{ flexDirection: 'row', gap: 16, flexWrap: 'wrap' }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: C.green }} /><T size={13} color={C.mut}>Booked</T></View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: C.green }} /><T size={13} color={C.mut}>Hired</T></View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#D98E04' }} /><T size={13} color={C.mut}>Open request</T></View>
         <T size={13} color={C.mut} style={{ textDecorationLine: 'line-through' }}>Day off</T>
       </View>
@@ -62,19 +62,19 @@ export function MoverCalendar() {
       {dayJobs.map((j) => <JobLine key={j.id} j={j} />)}
       {dayPending.map((j) => <JobLine key={j.id} j={j} />)}
       {!dayJobs.length && !dayPending.length && <Row title="Nothing scheduled" />}
-      {dayJobs.length > cap && <Row title="Scheduling conflict" sub={`${dayJobs.length} booked moves, but you set ${cap} ${cap === 1 ? 'move' : 'moves'} a day. Message a customer or raise your daily limit.`} right={<T bold color={C.red}>!</T>} />}
-      {picked >= today && <Row title="Available this day" sub={off.has(picked) ? "Customers can't pick this day" : dayJobs.length >= cap ? 'Full: your crews are booked' : 'Customers can request this day'} right={<Toggle label="Available this day" value={!off.has(picked)} onChange={(v) => setOff(picked, !v)} />} />}
+      {dayJobs.length > cap && <Row title="Scheduling conflict" sub={`${dayJobs.length} hired moves, but you set ${cap} ${cap === 1 ? 'move' : 'moves'} a day. Message a customer or raise your daily limit.`} right={<T bold color={C.red}>!</T>} />}
+      {picked >= today && <Row title="Available this day" sub={off.has(picked) ? "Customers can't pick this day" : dayJobs.length >= cap ? 'Full: your crews are busy' : 'Customers can request this day'} right={<Toggle label="Available this day" value={!off.has(picked)} onChange={(v) => setOff(picked, !v)} />} />}
     </Group>
     <ErrorLine text={err} />
 
-    <Group title="Moves you can run in one day" note="When a day has this many paid bookings, customers can't pick it.">
+    <Group title="Moves you can run in one day" note="When a day has this many hired moves, customers can't pick it.">
       <Row title={`${cap} ${cap === 1 ? 'move' : 'moves'} a day`} right={<View style={{ flexDirection: 'row', gap: 8 }}><Round icon="minus" label="One fewer" size={38} onPress={() => setCap(cap - 1)} /><Round icon="plus" label="One more" size={38} onPress={() => setCap(cap + 1)} /></View>} />
     </Group>
 
     <Group title="Upcoming moves">
-      {upcoming.length ? upcoming.map((j) => <JobLine key={j.id} j={j} />) : <Row title={jobs.data ? 'No booked moves yet' : 'Loading…'} sub={jobs.data ? 'A move shows here once the customer pays the booking fee.' : undefined} />}
+      {upcoming.length ? upcoming.map((j) => <JobLine key={j.id} j={j} />) : <Row title={jobs.data ? 'No hired moves yet' : 'Loading…'} sub={jobs.data ? 'A move shows here once a customer hires you.' : undefined} />}
     </Group>
-    <Group title="Pending requests (not booked yet)">
+    <Group title="Pending requests (not hired yet)">
       {pending.length ? pending.map((j) => <JobLine key={j.id} j={j} />) : <Row title="No open requests" />}
     </Group>
   </View>;

@@ -80,7 +80,7 @@ export function Conversations({ role, archived = false, on = true }: { role: 'cu
     };
     if (a === 'unarchive') return go();
     if (a === 'archive') return confirm('Archive this conversation?', 'It moves to Archived. You can bring it back any time.', 'Archive', false, go);
-    confirm('Delete this conversation?', `It comes off your list. ${role === 'customer' ? 'The mover' : 'The customer'} keeps their copy, and PackRocket keeps the booking record.`, 'Delete', true, go);
+    confirm('Delete this conversation?', `It comes off your list. ${role === 'customer' ? 'The mover' : 'The customer'} keeps their copy, and PackRocket keeps a record.`, 'Delete', true, go);
   };
   return <View>
     {!!err && <T color={C.red} style={{ marginTop: 10 }}>{err}</T>}

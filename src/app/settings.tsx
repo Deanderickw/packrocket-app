@@ -19,7 +19,7 @@ export default function Settings() {
         </View>
       : <View style={{ gap: 10 }}><T color={C.mut}>Sign in to ask movers for a price and keep your requests in one place. What you've planned so far comes with you.</T><Btn title="Sign in or sign up" onPress={() => router.push('/auth')} /></View>}
     {<View style={{ gap: 8 }}><T bold>Where to look for movers</T><T color={C.mut}>{s.place ? `Near ${s.place}` : 'Not set yet'}</T><Btn kind="outline" title="Change where to look" onPress={() => router.push('/place')} /></View>}
-    <View>{real && <><Link title="Booking history" onPress={() => { router.dismissAll(); router.navigate('/(tabs)/moves'); }} /><Link title="Settings" onPress={() => router.push('/account')} /></>}
+    <View>{real && <><Link title="Move history" onPress={() => { router.dismissAll(); router.navigate('/(tabs)/moves'); }} /><Link title="Settings" onPress={() => router.push('/account')} /></>}
       {!real && <><Link title="Safety and trust" onPress={() => router.push('/safety')} /><Link title="Terms of Service" onPress={() => router.push('/legal/terms')} /><Link title="Privacy Policy" onPress={() => router.push('/legal/privacy')} /><Link title="Get help" onPress={() => Linking.openURL(`mailto:${SUPPORT_EMAIL}`)} /></>}
       {!a.session && <><Link title="Mover sign in" onPress={() => router.push({ pathname: '/auth', params: { as: 'mover' } })} /><Link title="Join as a mover" onPress={() => router.push('/join')} /></>}
       {s.blocked.length > 0 && <Link title={`Unblock ${s.blocked.length} ${s.blocked.length === 1 ? 'mover' : 'movers'}`} onPress={s.unblockAll} />}</View>

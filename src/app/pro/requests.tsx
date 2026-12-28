@@ -64,7 +64,7 @@ export default function Requests() {
   const groups: [string, Job[]][] = [
     ['New requests', jobs.filter((j) => j.status === 'sent')],
     ['Waiting on the customer', jobs.filter((j) => j.status === 'offered')],
-    ['Booked', jobs.filter((j) => j.status === 'booked' && j.move_date >= today)],
+    ['Hired', jobs.filter((j) => j.status === 'booked' && j.move_date >= today)],
     ['Past and closed', jobs.filter((j) => ['declined', 'cancelled', 'completed'].includes(j.status) || (j.status === 'booked' && j.move_date < today))],
   ];
   return <ScrollView style={{ backgroundColor: '#fff' }} refreshControl={<RefreshControl refreshing={false} onRefresh={reload} />} contentContainerStyle={{ paddingBottom: space + 30 }}>

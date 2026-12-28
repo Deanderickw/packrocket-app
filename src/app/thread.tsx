@@ -64,7 +64,7 @@ export default function Thread() {
         : x.id === lastMine && x.state && !!lead ? <T size={12} color={C.mut}>{LABEL[x.state]}</T> : null}</View>)}</ScrollView>
     {closed && <View accessibilityLiveRegion="polite" style={{ marginHorizontal: 16, marginBottom: 10, padding: 14, borderRadius: 16, backgroundColor: C.fill, gap: 8 }}>
       <T bold>Move cancelled</T>
-      <T size={15} color={C.mut}>This conversation is closed because the move was cancelled. Your messages stay here.{role === 'customer' ? ' To move with them again, send a new request; chat opens again once that move is booked.' : ''}</T>
+      <T size={15} color={C.mut}>This conversation is closed because the move was cancelled. Your messages stay here.{role === 'customer' ? ' To move with them again, send a new request; chat opens again once you connect.' : ''}</T>
       {role === 'customer' && !!t?.listingId && <Pressable accessibilityRole="button" onPress={() => router.push(`/mover/${t!.listingId}`)} style={{ height: 44, justifyContent: 'center' }}><T bold color={C.green}>Request another move with {t!.moverName}</T></Pressable>}
     </View>}
     {locked && <View accessibilityLiveRegion="polite" style={{ marginHorizontal: 16, marginBottom: 10, padding: 14, borderRadius: 16, backgroundColor: C.fill, gap: 8 }}>

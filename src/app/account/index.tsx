@@ -21,7 +21,7 @@ export default function Settings() {
   const del = () => {
     const run = async () => { try { await a.deleteAccount(); if (router.canDismiss()) router.dismissAll(); router.replace('/'); } catch (e: any) { setErr(e.message); } };
     if (Platform.OS === 'web') return run();
-    Alert.alert('Delete your account?', `Your sign-in, settings and saved addresses are removed${mover ? ', and your mover profile comes off PackRocket' : ''}. Booking and payment records are kept for support and disputes. This cannot be undone.`, [{ text: 'Keep my account', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: run }]);
+    Alert.alert('Delete your account?', `Your sign-in, settings and saved addresses are removed${mover ? ', and your mover profile comes off PackRocket' : ''}. Move and payment records are kept for support and disputes. This cannot be undone.`, [{ text: 'Keep my account', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: run }]);
   };
   if (!a.session) return <Screen title="Settings"><T color={C.mut}>Sign in to change your settings.</T></Screen>;
   return <Screen title="Settings">
@@ -34,7 +34,7 @@ export default function Settings() {
       <Row icon="lock" title="Change password" onPress={go('/change-password')} />
       {mover && <Row icon="shield" title="Business verification" sub="Approval and verified badge" onPress={go('/account/verification')} />}
       {!mover && <Row icon="pin" title="Saved addresses" onPress={go('/account/addresses')} />}
-      {!mover && <Row icon="clock" title="Booking history" onPress={() => { if (router.canDismiss()) router.dismissAll(); router.navigate('/(tabs)/moves'); }} />}
+      {!mover && <Row icon="clock" title="Move history" onPress={() => { if (router.canDismiss()) router.dismissAll(); router.navigate('/(tabs)/moves'); }} />}
     </Group>
     <Group title="Notifications and messages">
       <Row icon="bell" title="Notification preferences" sub="Push and email, by kind" onPress={go('/account/notifications')} />
