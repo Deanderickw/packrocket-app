@@ -1,7 +1,7 @@
 // PackRocket's Privacy Policy and Terms of Service, as provided by PackRocket. Shown in the app on
 // the /legal/privacy and /legal/terms screens. Change the wording here, and bump the version, when
 // the documents change; sign-ups record which version they agreed to.
-export const LEGAL_VERSION = '2026-12-24';
+export const LEGAL_VERSION = '2026-12-28';
 
 // A block is a paragraph, or a list of bullet items. **bold** marks bold text.
 export type Block = string | string[];
@@ -102,10 +102,21 @@ export const TERMS: Doc = {
       ],
       'Any agreement entered into between users and moving providers is strictly between those parties.',
     ] },
-    { heading: '7. Modifications to Terms', blocks: [
+    { heading: '7. Fees & Payments', blocks: [
+      'PackRocket is free to browse, and sending a moving request is free. By using PackRocket, you agree that:',
+      [
+        '**Connection Fee:** To message or call a mover about a request, you pay PackRocket a one-time service fee of **$1.49** for that request. The fee pays for PackRocket’s service of connecting you with that mover and opens in-app chat and calling between you.',
+        '**What the Fee Is Not:** The connection fee is not a deposit, not a booking fee, and not part of the price of your move. Paying it does not hire the mover, reserve a date, or guarantee that the mover will accept or perform the job.',
+        '**Hiring Is Separate:** Hiring a mover is a separate, free step. The price, payment terms, and any agreement for the move are set between you and the mover, and you pay the mover directly. PackRocket does not collect, hold, or process payments for moving services.',
+        '**Payment Processing:** The connection fee is processed by Stripe. PackRocket does not see or store your full card number.',
+        '**Refunds:** Because chat and calling open as soon as you pay, the connection fee is generally not refundable. If you believe you were charged in error or charged twice, contact support@packrocket.co and we will review it.',
+        '**Movers:** Joining PackRocket and receiving requests is free for movers. PackRocket does not charge movers subscriptions or take a share of what customers pay them.',
+      ],
+    ] },
+    { heading: '8. Modifications to Terms', blocks: [
       'PackRocket may revise these Terms of Service at any time without notice. By continuing to use the website after any changes, you agree to be bound by the updated version of these terms.',
     ] },
-    { heading: '8. Governing Law', blocks: [
+    { heading: '9. Governing Law', blocks: [
       'These terms and conditions are governed by and interpreted in accordance with the laws of the **United States**, and you irrevocably consent to the exclusive jurisdiction of the courts within that jurisdiction.',
     ] },
   ],
