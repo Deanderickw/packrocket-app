@@ -30,7 +30,7 @@ export default function Thread() {
   const { top, bottom } = useSafeAreaInsets(), [text, setText] = useState(''), [pending, setPending] = useState<Bubble[]>([]), list = useRef<ScrollViewInstance>(null);
   if (lead && !live.data) return live.error ? <Empty title="Can't open this chat" text={live.error} action="Go back" onPress={back} />
     : <View style={{ flex: 1, backgroundColor: '#fff', paddingTop: top + 8, paddingHorizontal: 14 }}><Round icon="back" label="Back" onPress={back} /><ActivityIndicator color={C.green} style={{ marginTop: 40 }} accessibilityLabel="Opening the conversation" /></View>;
-  if (!lead) return <Empty title="Chat opens when you book" text="Until then, your number stays private." action="Go back" onPress={back} />;
+  if (!lead) return <Empty title="Chat opens when you connect" text="Until then, your number stays private." action="Go back" onPress={back} />;
   const t = live.data?.lead, title = role === 'mover' ? t!.customerName : t!.moverName;
   const sub = t!.moveDate ? shortDate(t!.moveDate) : '';
   // The chat wears the mover's truck: its paint on the header and on your own bubbles, the company
@@ -40,6 +40,8 @@ export default function Thread() {
   const style = LETTERING.find((x) => x.key === truck.letterKey), branded = role === 'customer' && !!style;
   const shown = branded && style!.caps ? title.toUpperCase() : title;
   const closed = !!lead && (!!live.data?.closed || t?.status === 'cancelled' || t?.status === 'declined');
+  // Chat opens once the customer pays to connect with the mover.
+  const locked = !closed && !!t?.locked;
   const bubbles: Bubble[] = [...live.data!.messages.map((x) => ({ id: x.id, mine: x.sender_type === role, text: x.body, state: x.status })), ...pending];
   // Your message shows at once as Sending. If it fails it stays, marked Not delivered, until you
   // tap it to try again; it never disappears or gets sent twice.
@@ -49,7 +51,7 @@ export default function Thread() {
     catch { setPending((p) => p.map((x) => (x.id === temp.id ? { ...x, state: 'failed' } : x))); live.reload(); }
   };
   const send = async (raw: string) => {
-    const body = raw.trim(); if (!body || closed || !lead) return; setText('');
+    const body = raw.trim(); if (!body || closed || locked || !lead) return; setText('');
     const temp: Bubble = { id: `p${Date.now()}`, mine: true, text: body, state: 'sending' }; setPending((p) => [...p, temp]);
     deliver(temp);
   };
@@ -65,8 +67,12 @@ export default function Thread() {
       <T size={15} color={C.mut}>This conversation is closed because the move was cancelled. Your messages stay here.{role === 'customer' ? ' To move with them again, send a new request; chat opens again once that move is booked.' : ''}</T>
       {role === 'customer' && !!t?.listingId && <Pressable accessibilityRole="button" onPress={() => router.push(`/mover/${t!.listingId}`)} style={{ height: 44, justifyContent: 'center' }}><T bold color={C.green}>Request another move with {t!.moverName}</T></Pressable>}
     </View>}
-    {role === 'customer' && !closed && <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingBottom: 10 }}>{QUICK.map((q) => <Pressable key={q} accessibilityRole="button" onPress={() => send(q)} style={{ height: 44, borderRadius: 99, borderWidth: 1, borderColor: '#D0D0D0', paddingHorizontal: 16, justifyContent: 'center' }}><T size={15} bold>{q}</T></Pressable>)}</ScrollView>}
-    {!closed && <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingBottom: Math.max(12, bottom) }}><TextInput accessibilityLabel="Message" value={text} onChangeText={setText} onSubmitEditing={() => send(text)} placeholder="Message" placeholderTextColor={C.mut} returnKeyType="send" style={{ flex: 1, height: 48, borderRadius: 99, borderWidth: 1, borderColor: '#D0D0D0', paddingHorizontal: 18, fontSize: 16, color: C.ink }} /><Round icon="send" label="Send" size={48} bg={C.green} color="#fff" onPress={() => send(text)} /></View>}
-    {closed && <View style={{ height: Math.max(12, bottom) }} />}
+    {locked && <View accessibilityLiveRegion="polite" style={{ marginHorizontal: 16, marginBottom: 10, padding: 14, borderRadius: 16, backgroundColor: C.fill, gap: 8 }}>
+      <T size={15} color={C.mut}>{role === 'customer' ? `Connect with ${t!.moverName} to message and call them.` : `Messaging opens when ${t!.customerName.split(' ')[0]} connects with you.`}</T>
+      {role === 'customer' && <Pressable accessibilityRole="button" onPress={() => router.push(`/request/${lead}`)} style={{ height: 44, justifyContent: 'center' }}><T bold color={C.green}>Connect with {t!.moverName}</T></Pressable>}
+    </View>}
+    {role === 'customer' && !closed && !locked && <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingBottom: 10 }}>{QUICK.map((q) => <Pressable key={q} accessibilityRole="button" onPress={() => send(q)} style={{ height: 44, borderRadius: 99, borderWidth: 1, borderColor: '#D0D0D0', paddingHorizontal: 16, justifyContent: 'center' }}><T size={15} bold>{q}</T></Pressable>)}</ScrollView>}
+    {!closed && !locked && <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingBottom: Math.max(12, bottom) }}><TextInput accessibilityLabel="Message" value={text} onChangeText={setText} onSubmitEditing={() => send(text)} placeholder="Message" placeholderTextColor={C.mut} returnKeyType="send" style={{ flex: 1, height: 48, borderRadius: 99, borderWidth: 1, borderColor: '#D0D0D0', paddingHorizontal: 18, fontSize: 16, color: C.ink }} /><Round icon="send" label="Send" size={48} bg={C.green} color="#fff" onPress={() => send(text)} /></View>}
+    {(closed || locked) && <View style={{ height: Math.max(12, bottom) }} />}
   </KeyboardAvoidingView>;
 }

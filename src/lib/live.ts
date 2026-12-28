@@ -11,7 +11,7 @@ export type Status = 'sent' | 'offered' | 'declined' | 'booked' | 'cancelled' | 
 export type Offer = { pricing: 'hourly' | 'fixed'; total: number; rate: number | null; hours: number | null; window: string; message: string };
 // One request as the customer sees it.
 export type Request = {
-  id: string; status: Status; moverName: string; listingId: string | null; truckColor: string; truckFont?: string; truckLine1?: string; truckLine2?: string; moverLogo?: string; moverPhone: string;
+  id: string; status: Status; moverName: string; listingId: string | null; truckColor: string; truckFont?: string; truckLine1?: string; truckLine2?: string; moverLogo?: string; moverPhone: string; connected?: boolean;
   moveDate: string; preferredTime: string; pickupAddress: string; dropoffAddress: string; notes: string;
   items: Record<string, number> | null; offer: Offer | null;
   lastMessage: { body: string; senderType: string } | null; unreadCount: number;
@@ -23,10 +23,10 @@ export type Job = {
   id: string; status: Status; customer_name: string; customer_phone: string; move_date: string; preferred_time: string | null;
   pickup_address: string | null; dropoff_address: string | null; home_size: string | null; notes: string | null; items: Record<string, number> | null;
   offer_pricing: 'hourly' | 'fixed' | null; offer_total: number | null; offer_rate: number | null; offer_hours: number | null; offer_window: string | null; offer_message: string | null;
-  created_at: string; lastMessage: { body: string; senderType: string } | null; unreadCount: number; review?: Review | null;
+  created_at: string; lastMessage: { body: string; senderType: string } | null; unreadCount: number; review?: Review | null; connected?: boolean;
 };
 export type MsgStatus = 'sent' | 'delivered' | 'read';
-export type Thread = { closed?: boolean; messages: { id: string; sender_type: 'customer' | 'mover'; body: string; created_at: string; status?: MsgStatus }[]; lead: { id: string; moverName: string; customerName: string; customerPhone: string; moveDate: string; status?: Status; listingId?: string | null; truckColor?: string; truckFont?: string; truckLine1?: string; truckLine2?: string; moverLogo?: string } };
+export type Thread = { closed?: boolean; locked?: boolean; messages: { id: string; sender_type: 'customer' | 'mover'; body: string; created_at: string; status?: MsgStatus }[]; lead: { id: string; moverName: string; customerName: string; customerPhone: string; moveDate: string; status?: Status; locked?: boolean; listingId?: string | null; truckColor?: string; truckFont?: string; truckLine1?: string; truckLine2?: string; moverLogo?: string } };
 
 // Loads while the screen is on screen, and again every `every` ms. With `keep`, the last result is
 // kept per signed-in account (in memory and on the phone), so the screen opens showing what it had
@@ -76,8 +76,11 @@ export const api = {
   offer: (id: string, o: { pricing: 'hourly' | 'fixed'; total?: number; rate?: number; hours?: number; window: string; message: string }) => call(`/api/leads/${id}/offer`, { body: { email: me(), ...o } }),
   decline: (id: string) => call(`/api/leads/${id}/decline`, { body: { email: me() } }),
   book: (id: string) => call(`/api/leads/${id}/book`, { body: { email: me() } }),
-  checkout: (id: string) => call<{ ok: boolean; url?: string; booked?: boolean }>(`/api/leads/${id}/checkout`, { body: {} }),
-  confirmPayment: (id: string) => call<{ ok: boolean; booked: boolean; paid?: boolean }>(`/api/leads/${id}/confirm-payment`, { body: {} }),
+  // Hire the mover: accept their offer. Free, after connecting.
+  hire: (id: string) => call<{ ok: boolean; status: Status }>(`/api/leads/${id}/hire`, { body: {} }),
+  // The $1.49 fee: it connects you with the mover (chat and calling). It doesn't book the move.
+  checkout: (id: string) => call<{ ok: boolean; url?: string; connected?: boolean }>(`/api/leads/${id}/checkout`, { body: {} }),
+  confirmPayment: (id: string) => call<{ ok: boolean; connected: boolean; paid?: boolean }>(`/api/leads/${id}/confirm-payment`, { body: {} }),
   cancel: (id: string) => call(`/api/leads/${id}/cancel`, { body: { email: me() } }),
   review: (id: string, rating: number, comment: string): Promise<{ review: Review }> => call(`/api/leads/${id}/review`, { body: { email: me(), rating, comment } }),
   reply: (reviewId: string, reply: string): Promise<{ review: Review }> => call(`/api/reviews/${reviewId}/reply`, { body: { email: me(), reply } }),

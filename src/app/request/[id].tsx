@@ -19,6 +19,12 @@ export default function RequestScreen() {
     if (Platform.OS === 'web') return run();
     Alert.alert(r.status === 'booked' ? `Cancel with ${r.moverName}?` : 'Cancel this request?', `${r.moverName} will be told right away.`, [{ text: 'Keep it', style: 'cancel' }, { text: 'Cancel it', style: 'destructive', onPress: run }]);
   };
+  // Hiring accepts the mover's price and date. It's free; the customer pays the mover directly.
+  const hire = () => {
+    const run = async () => { setBusy(true); setErr(''); try { await api.hire(r.id); await reload(); router.push({ pathname: '/booked', params: { lead: r.id } }); } catch (e: any) { setErr(e.message); } setBusy(false); };
+    if (Platform.OS === 'web') return run();
+    Alert.alert(`Hire ${r.moverName}?`, `You're accepting their price${o?.window ? ` and ${o.window} arrival` : ''}. You'll pay them directly.`, [{ text: 'Not yet', style: 'cancel' }, { text: 'Hire', onPress: run }]);
+  };
   const title = { sent: 'Request sent', offered: `${r.moverName} can take your move`, booked: left > 0 ? `${left} days to go` : left === 0 ? 'Move day' : 'Moved in', declined: `${r.moverName} isn't available`, cancelled: 'Canceled', completed: 'Done' }[r.status];
   const rows: [string, string][] = [['Day', niceDate(r.moveDate)], ['Arrival', o?.window || r.preferredTime], ['From', r.pickupAddress], ['To', r.dropoffAddress]].filter((x): x is [string, string] => !!x[1]);
   return <View style={{ flex: 1, backgroundColor: '#fff' }}><ScrollView contentContainerStyle={{ paddingBottom: 30 }}>
@@ -30,7 +36,7 @@ export default function RequestScreen() {
         {!!o.message && <View style={{ backgroundColor: C.fill, borderRadius: 20, borderTopLeftRadius: 6, padding: 16 }}><T>{o.message}</T></View>}
         <View style={{ borderTopWidth: 2, borderColor: C.ink }}>{rows.map(([k, v]) => <View key={k} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 16, paddingVertical: 12, borderBottomWidth: 1, borderColor: C.line }}><T color={C.mut}>{k}</T><T bold style={{ flex: 1, textAlign: 'right' }}>{v}</T></View>)}
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, paddingVertical: 14 }}><View style={{ flex: 1 }}><T bold>{offerLine(o)}</T><T size={14} color={C.mut}>{o.pricing === 'hourly' ? 'Final bill is hours worked' : 'Agreed up front'}, paid to the mover on move day</T></View><H size={32}>{money(o.total)}</H></View></View></>}
-      {r.status === 'booked' && <View style={{ gap: 10 }}><Btn title={`Message ${r.moverName}`} onPress={() => router.push({ pathname: '/thread', params: { lead: r.id } })} />{!!r.moverPhone && <Btn kind="soft" title={`Call ${r.moverPhone}`} onPress={() => Linking.openURL(`tel:${r.moverPhone}`)} />}</View>}
+      {(r.status === 'booked' || (r.status === 'offered' && r.connected)) && <View style={{ gap: 10 }}><Btn kind={r.status === 'offered' ? 'soft' : undefined} title={`Message ${r.moverName}`} onPress={() => router.push({ pathname: '/thread', params: { lead: r.id } })} />{!!r.moverPhone && <Btn kind="soft" title={`Call ${r.moverPhone}`} onPress={() => Linking.openURL(`tel:${r.moverPhone}`)} />}</View>}
       {(r.canReview || editing) && <View style={{ borderWidth: 1, borderColor: '#D0D0D0', borderRadius: 16, padding: 16, gap: 12 }}>
         <H size={22}>How did {r.moverName} do?</H><T size={15} color={C.mut}>Your review shows on their profile with your first name. It helps other people pick a good crew.</T>
         <StarPicker value={stars} onChange={setStars} />
@@ -41,6 +47,6 @@ export default function RequestScreen() {
       <ErrorLine text={err} />
       {['sent', 'offered', 'booked'].includes(r.status) && !r.canReview && !r.review && <T bold color={C.red} onPress={busy ? undefined : cancel} style={{ paddingVertical: 12 }}>{r.status === 'booked' ? 'Cancel this booking' : 'Cancel this request'}</T>}
     </View></ScrollView>
-    {r.status === 'offered' && <Dock><Btn title="Book this mover" onPress={() => router.push({ pathname: '/pay', params: { lead: r.id } })} /></Dock>}
+    {r.status === 'offered' && <Dock>{r.connected ? <Btn title={busy ? 'Hiring' : `Hire ${r.moverName}`} disabled={busy} onPress={hire} /> : <Btn title={`Connect with ${r.moverName}`} onPress={() => router.push({ pathname: '/pay', params: { lead: r.id } })} />}</Dock>}
   </View>;
 }
