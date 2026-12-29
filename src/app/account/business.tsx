@@ -25,6 +25,6 @@ export default function Business() {
       <ErrorLine text={err} />{!!done && <T bold color={C.green} accessibilityLiveRegion="polite">{done}</T>}
       <Btn title={busy ? 'Saving' : 'Save'} disabled={busy} onPress={save} />
     </View>}
-    <Group title="Public profile"><Row icon="truck" title="Truck, photos, pricing and insurance" sub="On your My profile tab" onPress={() => { if (router.canDismiss()) router.dismissAll(); router.navigate('/pro/listing'); }} /></Group>
+    <Group title="Public profile"><Row icon="truck" title="Truck, photos, pricing and insurance" sub="On your My profile tab" onPress={() => router.dismissTo('/pro/listing')} /></Group>
   </Screen>;
 }

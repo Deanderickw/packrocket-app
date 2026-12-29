@@ -34,7 +34,7 @@ export default function Settings() {
       <Row icon="lock" title="Change password" onPress={go('/change-password')} />
       {mover && <Row icon="shield" title="Business verification" sub="Approval and verified badge" onPress={go('/account/verification')} />}
       {!mover && <Row icon="pin" title="Saved addresses" onPress={go('/account/addresses')} />}
-      {!mover && <Row icon="clock" title="Move history" onPress={() => { if (router.canDismiss()) router.dismissAll(); router.navigate('/(tabs)/moves'); }} />}
+      {!mover && <Row icon="clock" title="Move history" onPress={() => router.dismissTo('/(tabs)/moves')} />}
     </Group>
     <Group title="Notifications and messages">
       <Row icon="bell" title="Notification preferences" sub="Push and email, by kind" onPress={go('/account/notifications')} />
