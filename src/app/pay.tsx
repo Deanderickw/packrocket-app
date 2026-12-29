@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Linking, PanResponder, ScrollView, useWindowDimensions, View } from 'react-native';
 import { money } from '../lib/load';
 import { api, useLive } from '../lib/live';
@@ -54,6 +54,16 @@ export default function Pay() {
     });
   }, [max, x]);
   const offer = r?.offer;
+  // The paywall shows once. Already connected: straight to the chat. Just paid: a beat to see "You're connected!", then the chat.
+  const wasConnected = useRef<boolean | null>(null);
+  if (wasConnected.current === null && r) wasConnected.current = !!r.connected;
+  useEffect(() => {
+    if (!lead) return;
+    if (wasConnected.current && !linked) { router.replace({ pathname: '/thread', params: { lead } }); return; }
+    if (!linked) return;
+    const t = setTimeout(() => router.replace({ pathname: '/thread', params: { lead } }), 1300);
+    return () => clearTimeout(t);
+  }, [lead, linked, r?.id]);
   if (lead && !live.data) return null;
   if (!m || !offer) return sealed ? null : <Empty title="Nothing to pay yet" text={`You can connect once ${m?.name ?? 'the mover'} sends their price.`} action="Go back" onPress={back} />;
   const done2 = linked || !!r?.connected;
@@ -68,5 +78,5 @@ export default function Pay() {
       <Animated.View {...pan.panHandlers} accessible accessibilityRole="button" accessibilityLabel={`Pull to pay ${FEE} and connect with ${m.name}`} accessibilityActions={[{ name: 'activate' }]} onAccessibilityAction={() => seal.current()} style={{ position: 'absolute', left: done2 ? max : x, top: 33, width: ROLL, height: ROLL, borderRadius: ROLL, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center' }}><View style={{ width: 52, height: 52, borderRadius: 52, backgroundColor: '#F0DDB8', alignItems: 'center', justifyContent: 'center' }}><Icon name="chevs" size={26} color="#6B4423" /></View></Animated.View></View>
     <ErrorLine text={err} />
     {done2 ? <View style={{ gap: 10, marginTop: 6 }}><Btn title={`Message ${m.name}`} onPress={() => router.replace({ pathname: '/thread', params: { lead } })} />{!!r?.moverPhone && <Btn kind="soft" title={`Call ${m.name}`} onPress={() => Linking.openURL(`tel:${r.moverPhone}`)} />}<T size={14} color={C.mut} style={{ textAlign: 'center' }}>Want them for the job? Hire {m.name} from your request. You'll pay them directly.</T></View>
-      : <T size={14} color={C.mut} style={{ textAlign: 'center', marginTop: 4 }}>You'll pay securely with Stripe. Hiring your mover is a separate step.</T>}</ScrollView></View>;
+      : <T size={14} color={C.mut} style={{ textAlign: 'center', marginTop: 4 }}>Hiring your mover is a separate, free step.</T>}</ScrollView></View>;
 }

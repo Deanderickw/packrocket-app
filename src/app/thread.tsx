@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View, type ScrollViewInstance } from 'react-native';
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getSession } from '../lib/api';
 import { shortDate } from '../lib/load';
@@ -28,6 +28,7 @@ export default function Thread() {
   // While this chat is open, a push for a new message in it isn't shown as a banner.
   useEffect(() => { if (!lead) return; viewingChat(lead); return () => viewingChat(null); }, [lead]);
   const { top, bottom } = useSafeAreaInsets(), [text, setText] = useState(''), [pending, setPending] = useState<Bubble[]>([]), list = useRef<ScrollViewInstance>(null);
+  const [hiring, setHiring] = useState(false), [hireErr, setHireErr] = useState('');
   if (lead && !live.data) return live.error ? <Empty title="Can't open this chat" text={live.error} action="Go back" onPress={back} />
     : <View style={{ flex: 1, backgroundColor: '#fff', paddingTop: top + 8, paddingHorizontal: 14 }}><Round icon="back" label="Back" onPress={back} /><ActivityIndicator color={C.green} style={{ marginTop: 40 }} accessibilityLabel="Opening the conversation" /></View>;
   if (!lead) return <Empty title="Chat opens when you connect" text="Until then, your number stays private." action="Go back" onPress={back} />;
@@ -42,6 +43,12 @@ export default function Thread() {
   const closed = !!lead && (!!live.data?.closed || t?.status === 'cancelled' || t?.status === 'declined');
   // Chat opens once the customer pays to connect with the mover.
   const locked = !closed && !!t?.locked;
+  // Once connected, the customer can hire the mover right from the chat, the same free step as on the request.
+  const canHire = role === 'customer' && !closed && !locked && t?.status === 'offered';
+  const hire = () => {
+    const run = async () => { setHiring(true); setHireErr(''); try { await api.hire(lead!); await live.reload(); router.push({ pathname: '/booked', params: { lead: lead! } }); } catch (e: any) { setHireErr(e.message); } setHiring(false); };
+    Alert.alert(`Hire ${t!.moverName}?`, "You're accepting their price. You'll pay them directly.", [{ text: 'Not yet', style: 'cancel' }, { text: 'Hire', onPress: run }]);
+  };
   const bubbles: Bubble[] = [...live.data!.messages.map((x) => ({ id: x.id, mine: x.sender_type === role, text: x.body, state: x.status })), ...pending];
   // Your message shows at once as Sending. If it fails it stays, marked Not delivered, until you
   // tap it to try again; it never disappears or gets sent twice.
@@ -70,6 +77,10 @@ export default function Thread() {
     {locked && <View accessibilityLiveRegion="polite" style={{ marginHorizontal: 16, marginBottom: 10, padding: 14, borderRadius: 16, backgroundColor: C.fill, gap: 8 }}>
       <T size={15} color={C.mut}>{role === 'customer' ? `Connect with ${t!.moverName} to message and call them.` : `Messaging opens when ${t!.customerName.split(' ')[0]} connects with you.`}</T>
       {role === 'customer' && <Pressable accessibilityRole="button" onPress={() => router.push(`/request/${lead}`)} style={{ height: 44, justifyContent: 'center' }}><T bold color={C.green}>Connect with {t!.moverName}</T></Pressable>}
+    </View>}
+    {canHire && <View style={{ marginHorizontal: 16, marginBottom: 10, paddingVertical: 10, paddingLeft: 14, paddingRight: 10, borderRadius: 16, backgroundColor: C.fill, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <View style={{ flex: 1 }}><T size={15} bold>Ready to hire {t!.moverName}?</T><T size={13} color={hireErr ? C.red : C.mut}>{hireErr || 'Free. You pay them directly.'}</T></View>
+      <Pressable accessibilityRole="button" accessibilityLabel={`Hire ${t!.moverName}`} disabled={hiring} onPress={hire} style={{ height: 44, minWidth: 76, paddingHorizontal: 18, borderRadius: 99, backgroundColor: C.green, opacity: hiring ? 0.6 : 1, alignItems: 'center', justifyContent: 'center' }}>{hiring ? <ActivityIndicator color="#fff" /> : <T bold color="#fff">Hire</T>}</Pressable>
     </View>}
     {role === 'customer' && !closed && !locked && <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingBottom: 10 }}>{QUICK.map((q) => <Pressable key={q} accessibilityRole="button" onPress={() => send(q)} style={{ height: 44, borderRadius: 99, borderWidth: 1, borderColor: '#D0D0D0', paddingHorizontal: 16, justifyContent: 'center' }}><T size={15} bold>{q}</T></Pressable>)}</ScrollView>}
     {!closed && !locked && <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingBottom: Math.max(12, bottom) }}><TextInput accessibilityLabel="Message" value={text} onChangeText={setText} onSubmitEditing={() => send(text)} placeholder="Message" placeholderTextColor={C.mut} returnKeyType="send" style={{ flex: 1, height: 48, borderRadius: 99, borderWidth: 1, borderColor: '#D0D0D0', paddingHorizontal: 18, fontSize: 16, color: C.ink }} /><Round icon="send" label="Send" size={48} bg={C.green} color="#fff" onPress={() => send(text)} /></View>}

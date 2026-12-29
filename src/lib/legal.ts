@@ -108,7 +108,7 @@ export const TERMS: Doc = {
         '**Connection Fee:** To message or call a mover about a request, you pay PackRocket a one-time service fee of **$1.49** for that request. The fee pays for PackRocket’s service of connecting you with that mover and opens in-app chat and calling between you.',
         '**What the Fee Is Not:** The connection fee is not a deposit, not a booking fee, and not part of the price of your move. Paying it does not hire the mover, reserve a date, or guarantee that the mover will accept or perform the job.',
         '**Hiring Is Separate:** Hiring a mover is a separate, free step. The price, payment terms, and any agreement for the move are set between you and the mover, and you pay the mover directly. PackRocket does not collect, hold, or process payments for moving services.',
-        '**Payment Processing:** The connection fee is processed by Stripe. PackRocket does not see or store your full card number.',
+        '**Payment Processing:** The connection fee is processed by a secure payment provider. PackRocket does not see or store your full card number.',
         '**Refunds:** Because chat and calling open as soon as you pay, the connection fee is generally not refundable. If you believe you were charged in error or charged twice, contact support@packrocket.co and we will review it.',
         '**Movers:** Joining PackRocket and receiving requests is free for movers. PackRocket does not charge movers subscriptions or take a share of what customers pay them.',
       ],
