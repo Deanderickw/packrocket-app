@@ -9,13 +9,13 @@ import { linkAccount, providerSignIn, type Provider, type Tokens } from './socia
 // the server says what the account is, and the app opens that side.
 export type MoverStatus = 'in_review' | 'live' | 'not_approved';
 export type Account = { customer: boolean; mover: { business: string; listingId: string | null; status: MoverStatus } | null };
-type MoverSignUp = { name: string; business: string; phone: string; zip: string; email: string; password: string };
+type MoverSignUp = { name: string; business: string; phone: string; zip: string; email: string; password: string; code: string };
 type Business = { business: string; phone: string; zip: string };
 type Auth = {
   ready: boolean; session: Session | null; account: Account | null;
   /** Each resolves to the side the account opened on. */
   signIn: (email: string, password: string) => Promise<Role>;
-  signUp: (f: { name: string; email: string; password: string }) => Promise<Role>;
+  signUp: (f: { name: string; email: string; password: string; code: string }) => Promise<Role>;
   social: (p: Provider) => Promise<Role>;
   moverSignIn: (email: string, password: string) => Promise<Role>;
   moverSignUp: (f: MoverSignUp) => Promise<Role>;
@@ -69,7 +69,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signIn: (email, pw) => password(email, pw, 'customer'),
       moverSignIn: (email, pw) => password(email, pw, 'mover'),
       signUp: async (f) => {
-        await call('/api/customer/signup', { body: { fullName: f.name.trim(), email: f.email.trim(), password: f.password } });
+        await call('/api/customer/signup', { body: { fullName: f.name.trim(), email: f.email.trim(), password: f.password, emailCode: f.code.trim() } });
         return password(f.email, f.password, 'customer');
       },
       social: async (p) => {
@@ -80,7 +80,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const phone = e164(f.phone);
         if (!phone) throw new ApiError('Enter a 10-digit US phone number.', 400);
         if (!/^\d{5}$/.test(f.zip.trim())) throw new ApiError('Enter your 5-digit ZIP code.', 400);
-        await call('/api/signup', { body: { fullName: f.name.trim(), businessName: f.business.trim(), email: f.email.trim(), phoneE164: phone, zipCode: f.zip.trim(), password: f.password, plan: 'Free' } });
+        await call('/api/signup', { body: { fullName: f.name.trim(), businessName: f.business.trim(), email: f.email.trim(), phoneE164: phone, zipCode: f.zip.trim(), password: f.password, plan: 'Free', emailCode: f.code.trim() } });
         return password(f.email, f.password, 'mover');
       },
       moverSocial: async (p) => {

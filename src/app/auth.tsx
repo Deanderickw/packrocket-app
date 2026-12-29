@@ -28,7 +28,10 @@ const WHY: Record<string, [string, string]> = {
 export default function Auth() {
   const p = useLocalSearchParams<{ as?: string; why?: string; mode?: string; next?: string }>(), mover = p.as === 'mover', a = useAuth();
   const [mode, setMode] = useState<'in' | 'up' | null>(p.mode === 'up' ? 'up' : mover ? 'in' : null), [busy, setBusy] = useState(false), [err, setErr] = useState(''), [note, setNote] = useState('');
-  const [f, setF] = useState({ name: '', business: '', phone: '', zip: '', email: '', password: '' }), set = (k: keyof typeof f) => (v: string) => setF({ ...f, [k]: v });
+  const [f, setF] = useState({ name: '', business: '', phone: '', zip: '', email: '', password: '', code: '' }), set = (k: keyof typeof f) => (v: string) => setF({ ...f, [k]: v, ...(k === 'email' && v.trim() !== f.email.trim() ? { code: '' } : {}) });
+  // Email signups prove they own the address with a 6-digit code before the account is made.
+  const [codeFor, setCodeFor] = useState(''), codeSent = !!codeFor && codeFor === f.email.trim().toLowerCase();
+  const sendCode = () => run(async () => { await call('/api/signup/code', { body: { email: f.email.trim() } }); setCodeFor(f.email.trim().toLowerCase()); setNote(`We emailed a 6-digit code to ${f.email.trim()}.`); });
   const [tried, setTried] = useState(false), [apple, setApple] = useState(false), [pending, setPending] = useState<Tokens | null>(null), [services, setServices] = useState<ServiceId[]>([]);
   useEffect(() => { appleAvailable().then(setApple); }, []);
   const up = mode === 'up';
@@ -73,7 +76,7 @@ export default function Auth() {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) need.email = 'Add a valid email address.';
   if (up ? !passwordOk(f.password) : !f.password) need.password = up ? 'Your password needs 8+ characters, a letter and a number.' : 'Add your password.';
   const ok = Object.keys(need).length === 0, show = (k: string) => (tried ? need[k] : undefined);
-  const go = () => { if (!ok) { setTried(true); return; } submit(); };
+  const go = () => { if (!ok) { setTried(true); return; } if (up && !codeSent) { sendCode(); return; } if (up && f.code.replace(/\D/g, '').length !== 6) { setErr('Enter the 6-digit code from your email.'); return; } submit(); };
   return <Shell>
     <H size={30}>{title}</H><T color={C.mut} style={{ marginTop: -6 }}>{sub}</T>
     {apple && <AppleAuthentication.AppleAuthenticationButton buttonType={up ? AppleAuthentication.AppleAuthenticationButtonType.SIGN_UP : AppleAuthentication.AppleAuthenticationButtonType.CONTINUE} buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK} cornerRadius={R.m} style={{ height: 52, marginTop: 6 }} onPress={() => !busy && social('apple')} />}
@@ -85,9 +88,10 @@ export default function Auth() {
         <Field label="Email" value={f.email} onChange={set('email')} keyboard="email-address" autoCapitalize="none" auto="email" textContentType="emailAddress" error={show('email')} />
         <Field label="Password" value={f.password} onChange={set('password')} secure autoCapitalize="none" auto={up ? 'new-password' : 'current-password'} textContentType={up ? 'newPassword' : 'password'} returnKeyType="go" onSubmitEditing={go} error={show('password')} />
         {up && <PasswordRules value={f.password} />}
+        {up && codeSent && <><Field label="6-digit code from your email" value={f.code} onChange={(v) => set('code')(v.replace(/\D/g, '').slice(0, 6))} keyboard="number-pad" auto="one-time-code" textContentType="oneTimeCode" /><Pressable accessibilityRole="button" disabled={busy} onPress={sendCode} style={{ height: 44, justifyContent: 'center', marginTop: -8 }}><T bold color={C.ink2}>Send a new code</T></Pressable></>}
         {up && mover && <><T size={15} bold style={{ marginTop: 4 }}>What services do you offer?</T><T size={14} color={C.mut} style={{ marginTop: -8 }}>Customers looking for these find you. You can change them anytime.</T><ServicePicker value={services} onChange={setServices} /></>}
         <ErrorLine text={err} />{!!note && <T color={C.green} bold>{note}</T>}
-        <Btn title={busy ? 'One moment' : up ? (mover ? 'Create mover account' : 'Create account') : 'Sign in'} disabled={busy} onPress={go} />
+        <Btn title={busy ? 'One moment' : up ? (!codeSent ? 'Email me a code' : mover ? 'Create mover account' : 'Create account') : 'Sign in'} disabled={busy} onPress={go} />
         {!up && <Pressable accessibilityRole="button" onPress={forgot} style={{ height: 44, justifyContent: 'center' }}><T bold color={C.ink2}>Forgot password?</T></Pressable>}</>}
     {!mode && <ErrorLine text={err} />}
     <Pressable accessibilityRole="button" onPress={() => { setMode(up ? 'in' : 'up'); setErr(''); }} style={{ height: 44, justifyContent: 'center' }}><T>{up ? 'Already have an account? ' : mover ? 'Don’t have a mover account? ' : 'Don’t have an account? '}<T bold color={C.green}>{up ? 'Sign in' : mover ? 'Join as a mover' : 'Sign up'}</T></T></Pressable>
