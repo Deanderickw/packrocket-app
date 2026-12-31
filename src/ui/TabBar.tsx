@@ -56,11 +56,14 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, icons, badg
 
   return <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: BAR + bottom }}>
     {side > 0 && <><View pointerEvents="none" style={[styles.wing, { left: 0, width: side + 1 }]} /><View pointerEvents="none" style={[styles.wing, { right: 0, width: side + 1 }]} /></>}
-    <View pointerEvents="box-none" style={{ position: 'absolute', left: side, width, top: 0, bottom: 0, overflow: 'hidden' }}>
+    <View pointerEvents="box-none" style={{ position: 'absolute', left: side, width, top: 0, bottom: 0 }}>
+    {/* Only the sliding bar drawing is clipped to the tab group; the green ball rises above the bar, so it must not be. */}
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}>
     <AnimatedSvg width={width * 2} height={BAR + bottom + 2} style={[StyleSheet.absoluteFill, { width: width * 2, transform: [{ translateX: notchX }] }]}>
       <Path d={barPath(width)} fill="#fff" />
       <Path d={edgePath(width)} stroke="#E5E5E5" strokeWidth={1} fill="none" />
     </AnimatedSvg>
+    </View>
     <Animated.View pointerEvents="none" style={[styles.ball, { transform: [{ translateX: ballX }, { scale: swell }] }]}><Icon name={activeIcon} color="#fff" size={21} /></Animated.View>
     <View style={{ flexDirection: 'row', height: BAR }}>
       {state.routes.map((route, i) => {
