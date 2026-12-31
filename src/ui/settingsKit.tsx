@@ -3,11 +3,12 @@ import { Pressable, ScrollView, Switch, View } from 'react-native';
 import type { IconName } from './icons';
 import { back, H, Icon, Round, T, tap, useTopGap } from './kit';
 import { C } from './theme';
+import { column } from '../lib/layout';
 
 // The pieces every settings screen shares: a header with Back, grouped rows, and switches.
 export function Screen({ title, children, onBack = back }: { title: string; children: ReactNode; onBack?: () => void }) {
   const top = useTopGap();
-  return <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive" style={{ backgroundColor: '#fff' }} contentContainerStyle={{ padding: 20, paddingTop: top, paddingBottom: 48, gap: 22 }}>
+  return <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive" style={{ backgroundColor: '#fff' }} contentContainerStyle={[{ padding: 20, paddingTop: top, paddingBottom: 48, gap: 22 }, column()]}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><Round icon="back" label="Back" onPress={onBack} /><H size={28} style={{ flex: 1 }} numberOfLines={1}>{title}</H></View>
     {children}
   </ScrollView>;

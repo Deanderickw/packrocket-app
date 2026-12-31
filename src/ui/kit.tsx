@@ -8,6 +8,7 @@ import type { Mover } from '../lib/types';
 import { ART, LOAD_LAYERS, type ArtName } from './art';
 import { ICONS, type IconName } from './icons';
 import { C, F } from './theme';
+import { column, READ, useLayout } from '../lib/layout';
 
 export const tap = () => { if (Platform.OS !== 'web') Haptics.selectionAsync().catch(() => {}); };
 
@@ -62,13 +63,15 @@ export function Round({ icon, label, onPress, bg = C.fill, color = C.ink, size =
 // and a small gap when it opens as a sheet (where the top inset is zero). Never a fixed device number.
 export const useTopGap = (min = 18) => { const { top } = useSafeAreaInsets(); return Math.max(top + 8, min); };
 export const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
-export const Top = ({ right, bg }: { right?: ReactNode; bg?: string }) => {
-  const { top } = useSafeAreaInsets();
-  return <View style={{ paddingTop: top + 8, paddingHorizontal: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: bg }}><Round icon="back" label="Back" onPress={back} bg={bg ? '#fff' : C.fill} />{right}</View>;
+// The back row lines up with the page under it: the full width on iPhone, the centered column on iPad.
+export const Top = ({ right, bg, max = READ }: { right?: ReactNode; bg?: string; max?: number }) => {
+  const { top } = useSafeAreaInsets(), { wide } = useLayout();
+  return <View style={{ paddingTop: top + 8, paddingHorizontal: wide ? 32 : 16, backgroundColor: bg }}><View style={[column(max + (wide ? 0 : 32)), { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }]}><Round icon="back" label="Back" onPress={back} bg={bg ? '#fff' : C.fill} />{right}</View></View>;
 };
-export const Dock = ({ children }: { children: ReactNode }) => {
+// Bottom buttons: full width on iPhone; on iPad they sit in a centered column so a button never stretches across the screen.
+export const Dock = ({ children, max = 560 }: { children: ReactNode; max?: number }) => {
   const { bottom } = useSafeAreaInsets();
-  return <View style={{ borderTopWidth: 1, borderColor: C.line, backgroundColor: '#fff', paddingHorizontal: 20, paddingTop: 12, paddingBottom: Math.max(16, bottom) }}>{children}</View>;
+  return <View style={{ borderTopWidth: 1, borderColor: C.line, backgroundColor: '#fff', paddingHorizontal: 20, paddingTop: 12, paddingBottom: Math.max(16, bottom) }}><View style={column(max)}>{children}</View></View>;
 };
 export function Segments<X extends string>({ options, value, onChange }: { options: readonly X[]; value: X; onChange: (x: X) => void }) {
   return <View accessibilityRole="tablist" style={{ flexDirection: 'row', backgroundColor: C.fill, borderRadius: 12, padding: 3 }}>{options.map((o) => <Pressable key={o} accessibilityRole="tab" accessibilityState={{ selected: o === value }} onPress={() => { tap(); onChange(o); }} style={{ flex: 1, height: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: o === value ? '#fff' : 'transparent' }}><T size={15} bold>{o}</T></Pressable>)}</View>;

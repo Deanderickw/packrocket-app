@@ -6,6 +6,7 @@ import Svg, { Path } from 'react-native-svg';
 import { Icon, T, tap } from './kit';
 import type { IconName } from './icons';
 import { C } from './theme';
+import { WIDE } from '../lib/layout';
 
 // The bottom bar: a white bar with a curved notch, and a green circle floating in the notch
 // holding the active tab's icon. Both slide to the selected tab together on one spring, and the circle
@@ -30,7 +31,9 @@ function edgePath(w: number) {
 }
 
 export function TabBar({ state, descriptors, emitter, navigateToTab, icons, badges = {} }: BottomTabBarProps & { icons: Record<string, IconName>; badges?: Record<string, number> }) {
-  const { width } = useWindowDimensions(), { bottom } = useSafeAreaInsets(), n = state.routes.length, slot = width / n;
+  // On iPad the tabs sit in a centered group (as wide as a phone bar, up to 640) and the white bar runs on to both edges.
+  const { width: screen } = useWindowDimensions(), { bottom } = useSafeAreaInsets(), n = state.routes.length;
+  const width = screen >= WIDE ? Math.min(screen, 640) : screen, side = (screen - width) / 2, slot = width / n;
   const notch = useRef(new Animated.Value(state.index)).current, ball = useRef(new Animated.Value(state.index)).current, swell = useRef(new Animated.Value(1)).current;
   const [still, setStill] = useState(false);
   useEffect(() => { AccessibilityInfo.isReduceMotionEnabled().then(setStill).catch(() => {}); const s = AccessibilityInfo.addEventListener('reduceMotionChanged', setStill); return () => s.remove(); }, []);
@@ -52,6 +55,8 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, icons, badg
   const active = state.routes[state.index], activeIcon = icons[active.name] ?? 'home';
 
   return <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: BAR + bottom }}>
+    {side > 0 && <><View pointerEvents="none" style={[styles.wing, { left: 0, width: side + 1 }]} /><View pointerEvents="none" style={[styles.wing, { right: 0, width: side + 1 }]} /></>}
+    <View pointerEvents="box-none" style={{ position: 'absolute', left: side, width, top: 0, bottom: 0, overflow: 'hidden' }}>
     <AnimatedSvg width={width * 2} height={BAR + bottom + 2} style={[StyleSheet.absoluteFill, { width: width * 2, transform: [{ translateX: notchX }] }]}>
       <Path d={barPath(width)} fill="#fff" />
       <Path d={edgePath(width)} stroke="#E5E5E5" strokeWidth={1} fill="none" />
@@ -74,9 +79,11 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, icons, badg
         </Pressable>;
       })}
     </View>
+    </View>
   </View>;
 }
 const styles = StyleSheet.create({
+  wing: { position: 'absolute', top: 0, bottom: 0, backgroundColor: '#fff', borderTopWidth: 1, borderColor: '#E5E5E5' },
   ball: {
     position: 'absolute', left: 0, top: DEPTH - GAP - BALL, width: BALL, height: BALL, borderRadius: BALL, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center',
   },

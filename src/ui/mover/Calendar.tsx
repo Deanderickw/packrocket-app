@@ -7,6 +7,7 @@ import { ErrorLine, StatusChip } from '../form';
 import { H, Round, T, tap } from '../kit';
 import { Group, Row, Toggle } from '../settingsKit';
 import { C } from '../theme';
+import { useLayout } from '../../lib/layout';
 
 const iso = (d: Date) => d.toLocaleDateString('en-CA');
 const DOW = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
@@ -15,6 +16,7 @@ const where = (j: Job) => (j.pickup_address ?? '').split(',').slice(0, 2).join('
 // Booked moves (paid) on a month calendar, open requests kept apart, days off, and how many
 // moves the business can run in a day. Customers can't pick a day off or a full day.
 export function MoverCalendar() {
+  const { wide } = useLayout();
   const jobs = useLive(api.jobs, 30000, true, 'jobs'), av = useLive(more.availability, 60000, true, 'availability');
   const [month, setMonth] = useState(() => { const d = new Date(); d.setDate(1); return d; }), [picked, setPicked] = useState(iso(new Date())), [err, setErr] = useState('');
   const today = iso(new Date());
@@ -31,8 +33,9 @@ export function MoverCalendar() {
   const dayJobs = onDay(picked), dayPending = pending.filter((j) => j.move_date === picked);
   const upcoming = booked.filter((j) => j.move_date >= today).sort((a, b) => a.move_date.localeCompare(b.move_date));
   const JobLine = ({ j }: { j: Job }) => <Row title={`${j.customer_name}`} sub={`${shortDate(j.move_date)}${j.offer_window || j.preferred_time ? ` · ${j.offer_window || j.preferred_time}` : ''}${where(j) ? ` · ${where(j)}` : ''}`} right={<StatusChip status={j.status} mover />} onPress={() => router.push(`/job/${j.id}`)} />;
-  return <View style={{ gap: 22 }}>
-    <View style={{ gap: 10 }}>
+  // iPad: the month on the left, the picked day and the lists beside it.
+  return <View style={wide ? { flexDirection: 'row', gap: 40, alignItems: 'flex-start' } : { gap: 22 }}>
+    <View style={{ gap: 10, flex: wide ? 1 : undefined }}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         <Round icon="back" label="Previous month" onPress={() => shift(-1)} size={38} />
         <H size={20} style={{ flex: 1, textAlign: 'center' }}>{month.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</H>
@@ -58,6 +61,7 @@ export function MoverCalendar() {
       </View>
     </View>
 
+    <View style={{ gap: 22, flex: wide ? 1 : undefined }}>
     <Group title={new Date(picked + 'T12:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}>
       {dayJobs.map((j) => <JobLine key={j.id} j={j} />)}
       {dayPending.map((j) => <JobLine key={j.id} j={j} />)}
@@ -77,5 +81,6 @@ export function MoverCalendar() {
     <Group title="Pending requests (not hired yet)">
       {pending.length ? pending.map((j) => <JobLine key={j.id} j={j} />) : <Row title="No open requests" />}
     </Group>
+    </View>
   </View>;
 }

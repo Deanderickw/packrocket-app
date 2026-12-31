@@ -11,10 +11,12 @@ import { Art, back, Btn, Dock, Empty, H, Round, Segments, T, Top } from '../../u
 import { ErrorLine, Field, niceDate, ReviewCard, StatusChip } from '../../ui/form';
 import { useAuth } from '../../lib/auth';
 import { C } from '../../ui/theme';
+import { column, PAGE, useLayout } from '../../lib/layout';
 
 const WINDOWS = ['8 to 10 AM', '10 to noon', '1 to 3 PM'];
 export default function JobScreen() {
   const { id } = useLocalSearchParams<{ id: string }>(), auth = useAuth(), signedIn = auth.ready && auth.session?.role === 'mover';
+  const { wide } = useLayout();
   const { data, reload } = useLive(api.jobs, 15000, signedIn, 'jobs'), j = data?.find((x) => x.id === id);
   // Opened from the "View request" email while signed out: sign in as a mover first, then come back here.
   useEffect(() => { if (auth.ready && auth.session?.role !== 'mover') router.replace({ pathname: '/auth', params: { as: 'mover', next: `/job/${id}` } }); }, [auth.ready, auth.session?.role, id]);
@@ -36,7 +38,10 @@ export default function JobScreen() {
   const send = () => act(() => api.offer(j.id, kind === 'Hourly' ? { pricing: 'hourly', rate: r, hours, window: win, message: msg } : { pricing: 'fixed', total: t, window: win, message: msg }));
   const decline = () => Platform.OS === 'web' ? act(() => api.decline(j.id)) : Alert.alert('Decline this request?', 'The customer is told you are not available.', [{ text: 'Keep it', style: 'cancel' }, { text: 'Decline', style: 'destructive', onPress: () => act(() => api.decline(j.id)) }]);
   const Row = ({ k, v }: { k: string; v?: string | null }) => v ? <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 16, paddingVertical: 11, borderBottomWidth: 1, borderColor: C.line }}><T color={C.mut}>{k}</T><T bold style={{ flex: 1, textAlign: 'right' }}>{v}</T></View> : null;
-  return <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: '#fff' }}><Top right={<Round icon="more" label="Report this customer" onPress={() => safetyMenu({ kind: 'customer', targetId: j.id, name: j.customer_name.split(' ')[0] })} />} /><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingTop: 10, paddingBottom: 30 }}>
+  return <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: '#fff' }}><Top max={wide ? PAGE - 64 : undefined} right={<Round icon="more" label="Report this customer" onPress={() => safetyMenu({ kind: 'customer', targetId: j.id, name: j.customer_name.split(' ')[0] })} />} /><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingHorizontal: wide ? 32 : 20, paddingTop: 10, paddingBottom: 30 }}>
+    {/* iPad: the request on the left, your price on the right. */}
+    <View style={wide ? [column(PAGE - 64), { flexDirection: 'row', gap: 40, alignItems: 'flex-start' }] : undefined}>
+    <View style={wide ? { flex: 1 } : undefined}>
     <StatusChip status={j.status} mover /><H size={32} style={{ marginTop: 8 }}>{j.status === 'booked' ? j.customer_name : j.customer_name.split(' ')[0]}, {niceDate(j.move_date)}</H>
     <View style={{ marginTop: 12 }}><Row k="From" v={j.pickup_address} /><Row k="To" v={j.dropoff_address} /><Row k="Wants arrival" v={j.preferred_time} /><Row k="Size" v={n ? `${n} items, ${measure(j.items!).pct}% of a 16 ft truck` : j.home_size} /></View>
     {!!j.notes && <View style={{ borderLeftWidth: 2, borderColor: '#D0D0D0', paddingLeft: 12, marginTop: 14 }}><T size={14} bold color={C.mut}>Notes</T><T>{j.notes}</T></View>}
@@ -50,7 +55,9 @@ export default function JobScreen() {
           <Btn title={busy ? 'Saving' : 'Post reply'} disabled={busy} onPress={() => act(async () => { await api.reply(j.review!.id, reply.trim()); setReply(null); })} /></>}
     </View>}
     {(j.status === 'declined' || j.status === 'cancelled') && <T color={C.mut} style={{ marginTop: 20 }}>{j.status === 'declined' ? 'You declined this request.' : 'The customer canceled this request.'}</T>}
-    {open && <View style={{ marginTop: 26, gap: 14 }}>
+    </View>
+    <View style={wide ? { flex: 1, paddingTop: 44 } : undefined}>
+    {open && <View style={{ marginTop: wide ? 0 : 26, gap: 14 }}>
       <H size={22}>{j.status === 'offered' ? 'Your offer' : 'Send your price'}</H>
       {j.status === 'offered' && <T color={C.mut}>The customer has your offer. You can change it until they hire you.</T>}
       <Segments options={['Hourly', 'Fixed price'] as const} value={kind} onChange={setKind} />
@@ -61,6 +68,8 @@ export default function JobScreen() {
       <Field label="Note to the customer" value={msg} onChange={setMsg} lines={3} placeholder="Stairs are included. We bring blankets and straps." />
       <ErrorLine text={err} />
     </View>}
+    </View>
+    </View>
   </ScrollView>
     {open && <Dock><View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}><Btn kind="soft" title="Decline" style={{ flex: 1 }} disabled={busy} onPress={decline} /><Btn title={ok ? `${j.status === 'offered' ? 'Update' : 'Send'} ${money(t)}` : 'Send offer'} style={{ flex: 2 }} disabled={!ok || busy} onPress={send} /></View></Dock>}
   </KeyboardAvoidingView>;

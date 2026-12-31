@@ -12,6 +12,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { H, Icon, T } from '../../ui/kit';
 import { niceDate, shortPlace, StatusChip } from '../../ui/form';
 import { C } from '../../ui/theme';
+import { column, PAGE, useLayout } from '../../lib/layout';
+import { Grid } from '../../ui/Grid';
 
 export const JobRow = ({ j, onPress }: { j: Job; onPress: () => void }) => {
   const n = j.items ? measure(j.items).count : 0;
@@ -60,7 +62,7 @@ export default function Requests() {
   useEffect(() => { reloadNotes.current = () => { call<{ notifications: typeof notes }>('/api/notifications').then((r) => setNotes(r.notifications ?? [])).catch(() => {}); }; });
   useEffect(() => { const t = setInterval(() => reloadNotes.current(), 30000); return () => clearInterval(t); }, []);
   const dismiss = (nid: string) => { setNotes((l) => l.map((n) => n.id === nid ? { ...n, read_at: new Date().toISOString() } : n)); call('/api/notifications/read', { body: { ids: [nid] } }).catch(() => {}); };
-  const jobs = data ?? [], today = new Date().toLocaleDateString('en-CA'), space = useTabSpace();
+  const jobs = data ?? [], today = new Date().toLocaleDateString('en-CA'), space = useTabSpace(), { wide, width } = useLayout();
   const groups: [string, Job[]][] = [
     ['New requests', jobs.filter((j) => j.status === 'sent')],
     ['Waiting on the customer', jobs.filter((j) => j.status === 'offered')],
@@ -68,9 +70,10 @@ export default function Requests() {
     ['Past and closed', jobs.filter((j) => ['declined', 'cancelled', 'completed'].includes(j.status) || (j.status === 'booked' && j.move_date < today))],
   ];
   return <ScrollView style={{ backgroundColor: '#fff' }} refreshControl={<RefreshControl refreshing={false} onRefresh={reload} />} contentContainerStyle={{ paddingBottom: space + 30 }}>
-    <View style={{ backgroundColor: C.green, paddingTop: top + 14, padding: 20 }}><View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}><T color={C.onGreen} numberOfLines={1} style={{ flex: 1 }}>{session?.name || 'Your business'}</T></View><H size={36} color="#fff">{groups[0][1].length ? `${groups[0][1].length} new ${groups[0][1].length === 1 ? 'request' : 'requests'}` : 'Requests'}</H></View>
+    <View style={{ backgroundColor: C.green, paddingTop: top + 14, padding: 20, paddingHorizontal: wide ? Math.max(32, (width - PAGE) / 2 + 32) : 20 }}><View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}><T color={C.onGreen} numberOfLines={1} style={{ flex: 1 }}>{session?.name || 'Your business'}</T></View><H size={36} color="#fff">{groups[0][1].length ? `${groups[0][1].length} new ${groups[0][1].length === 1 ? 'request' : 'requests'}` : 'Requests'}</H></View>
+    <View style={[column(PAGE), { paddingHorizontal: wide ? 12 : 0 }]}>
     {pushAsk && <View style={{ marginHorizontal: 20, marginTop: 20, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: C.border, gap: 10 }}>
-      <View style={{ flexDirection: 'row', gap: 12 }}><Icon name="bell" color={C.green} /><View style={{ flex: 1, gap: 2 }}><T bold>Get notified about new requests</T><T size={14} color={C.mut}>We'll let you know the moment a customer sends a request, messages you or books you.</T></View></View>
+      <View style={{ flexDirection: 'row', gap: 12 }}><Icon name="bell" color={C.green} /><View style={{ flex: 1, gap: 2 }}><T bold>Get notified about new requests</T><T size={14} color={C.mut}>We'll let you know the moment a customer sends a request, messages you or hires you.</T></View></View>
       <View style={{ flexDirection: 'row', gap: 10 }}><Pressable accessibilityRole="button" onPress={async () => { await enablePush(true); setPushAsk(false); }} style={{ flex: 1, height: 44, borderRadius: 12, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center' }}><T bold color="#fff">Turn on notifications</T></Pressable><Pressable accessibilityRole="button" onPress={() => setPushAsk(false)} style={{ height: 44, paddingHorizontal: 14, justifyContent: 'center' }}><T bold color={C.mut}>Not now</T></Pressable></View>
     </View>}
     {approved.map((n) => <Pressable key={n.id} accessibilityLiveRegion="polite" accessibilityRole="button" onPress={() => { const first = jobs.find((j) => j.status === 'sent' && !j.mover_seen_at) ?? jobs.find((j) => j.status === 'sent'); dismiss(n.id); if (n.kind === 'new_request' && first) router.push(`/job/${first.id}`); }} style={{ marginHorizontal: 20, marginTop: 20, padding: 14, borderRadius: 14, borderWidth: 2, borderColor: C.green, flexDirection: 'row', gap: 12 }}>
@@ -83,6 +86,6 @@ export default function Requests() {
     <View style={{ paddingHorizontal: 20 }}>
       {loading && !data ? <ActivityIndicator color={C.green} style={{ marginTop: 40 }} /> : error && !data ? <T color={C.mut} style={{ marginTop: 24 }}>{error}</T>
         : !jobs.length ? <View style={{ paddingVertical: 40, gap: 8 }}><H>No requests yet</H><T color={C.mut}>When a customer near you asks for a price, it shows up here. A complete profile with photos and pricing gets more requests.</T><T bold color={C.green} onPress={() => router.push('/pro/listing')} style={{ marginTop: 6 }}>Finish my profile</T></View>
-        : groups.filter(([, g]) => g.length).map(([title, g]) => <View key={title} style={{ marginTop: 22 }}><H size={20}>{title}</H>{g.map((j) => <JobRow key={j.id} j={j} onPress={() => router.push(`/job/${j.id}`)} />)}</View>)}
-    </View></ScrollView>;
+        : groups.filter(([, g]) => g.length).map(([title, g]) => <View key={title} style={{ marginTop: 22 }}><H size={20}>{title}</H><Grid min={340} max={2} gap={32}>{g.map((j) => <JobRow key={j.id} j={j} onPress={() => router.push(`/job/${j.id}`)} />)}</Grid></View>)}
+    </View></View></ScrollView>;
 }

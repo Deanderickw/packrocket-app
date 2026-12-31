@@ -11,6 +11,8 @@ import { H, T } from '../../ui/kit';
 import { Chips, Row } from '../../ui/settingsKit';
 import { useTabSpace } from '../../ui/TabBar';
 import { C } from '../../ui/theme';
+import { column, PAGE, useLayout } from '../../lib/layout';
+import { Grid } from '../../ui/Grid';
 
 const RANGES = ['This month', 'Last month', '90 days', 'All time'] as const;
 const KEY: Record<(typeof RANGES)[number], string> = { 'This month': 'month', 'Last month': 'last_month', '90 days': '90d', 'All time': 'all' };
@@ -21,16 +23,16 @@ const what = (j: Job) => ({ sent: `${first(j.customer_name)} sent a request`, of
 
 // The mover's Home: how the business is doing, from their own requests, bookings and reviews.
 export default function Home() {
-  const { top } = useSafeAreaInsets(), space = useTabSpace(), a = useAuth();
+  const { top } = useSafeAreaInsets(), space = useTabSpace(), a = useAuth(), { wide } = useLayout();
   const [range, setRange] = useState<(typeof RANGES)[number]>('This month');
   const stats = useLive(() => more.stats(KEY[range]), 60000, true, `stats.${KEY[range]}`), jobs = useLive(api.jobs, 30000, true, 'jobs'), s = stats.data;
   const today = new Date().toLocaleDateString('en-CA');
   const next = (jobs.data ?? []).filter((j) => j.status === 'booked' && j.move_date >= today).sort((x, y) => x.move_date.localeCompare(y.move_date))[0];
   const recent = [...(jobs.data ?? [])].sort((x, y) => String(y.created_at).localeCompare(String(x.created_at))).slice(0, 4);
   const name = a.account?.mover?.business || a.session?.name || 'there';
-  const Stat = ({ v, label }: { v: string; label: string }) => <View style={{ width: '50%', paddingVertical: 12, paddingRight: 12, borderBottomWidth: 1, borderColor: C.line }}><H size={24}>{v}</H><T size={13} color={C.mut}>{label}</T></View>;
+  const Stat = ({ v, label }: { v: string; label: string }) => <View style={{ width: wide ? '25%' : '50%', paddingVertical: 12, paddingRight: 12, borderBottomWidth: 1, borderColor: C.line }}><H size={24}>{v}</H><T size={13} color={C.mut}>{label}</T></View>;
   const empty = s && s.requests === 0 && s.reviews === 0;
-  return <ScrollView style={{ backgroundColor: '#fff' }} refreshControl={<RefreshControl refreshing={false} onRefresh={() => { stats.reload(); jobs.reload(); }} />} contentContainerStyle={{ paddingTop: top + 8, paddingHorizontal: 20, paddingBottom: space + 28, gap: 22 }}>
+  return <ScrollView style={{ backgroundColor: '#fff' }} refreshControl={<RefreshControl refreshing={false} onRefresh={() => { stats.reload(); jobs.reload(); }} />} contentContainerStyle={[{ paddingTop: top + 8, paddingHorizontal: wide ? 32 : 20, paddingBottom: space + 28, gap: 22 }, column(PAGE)]}>
     <View><T color={C.mut}>Welcome back</T><H size={30} numberOfLines={2}>{name}</H></View>
 
     <View style={{ gap: 4 }}>
@@ -49,11 +51,13 @@ export default function Home() {
         <Stat v={String(s.upcoming)} label="Upcoming moves" />
         <Stat v={String(s.completed)} label="Completed moves" />
         <Stat v={String(s.cancelled)} label="Cancelled" />
-        <Stat v={s.conversion == null ? '–' : `${Math.round(s.conversion * 100)}%`} label="Requests that booked" />
+        <Stat v={s.conversion == null ? '–' : `${Math.round(s.conversion * 100)}%`} label="Requests that hired you" />
         <Stat v={mins(s.responseMinutes)} label="Average time to answer" />
         <Stat v={s.rating == null ? '–' : `${s.rating.toFixed(1)} ★`} label={`Rating, ${s.reviews} ${s.reviews === 1 ? 'review' : 'reviews'}`} />
       </View>
       <View style={{ gap: 2 }}><H size={24}>{money(s.agreedValue)}</H><T size={13} color={C.mut}>Agreed price of completed moves. This is what you and your customers settled on; PackRocket doesn't collect it, so it isn't counted as money received.</T></View>
+      {/* iPad: the three charts sit side by side. */}
+      <Grid min={280} max={3} gap={28} rowGap={22}>
       <View style={{ gap: 8 }}><H size={18}>Completed moves by month</H><MonthBars data={s.monthly} a="completed" aLabel="completed" /></View>
       <View style={{ gap: 8 }}><H size={18}>Requests and hires by month</H><MonthBars data={s.monthly} a="requests" b="booked" aLabel="Requests" bLabel="Hired" /></View>
       <View style={{ gap: 10 }}><H size={18}>How requests ended</H><Donut parts={[
@@ -62,6 +66,7 @@ export default function Home() {
         { label: 'Declined', n: s.declined, color: C.night2 },
         { label: 'Cancelled', n: s.cancelled, color: C.red },
       ]} /></View>
+      </Grid>
     </>}
 
     {recent.length > 0 && <View style={{ gap: 4 }}><T size={14} bold color={C.mut}>Recent activity</T>

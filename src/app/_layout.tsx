@@ -1,3 +1,6 @@
+import { type ReactNode } from 'react';
+import { View } from 'react-native';
+import { OWN_LAYOUT, SHEET, useLayout } from '../lib/layout';
 import { enablePush, listenForTaps } from '../lib/push';
 import { AlfaSlabOne_400Regular } from '@expo-google-fonts/alfa-slab-one';
 import { BebasNeue_400Regular } from '@expo-google-fonts/bebas-neue';
@@ -34,12 +37,18 @@ function Push() {
   useEffect(() => { if (session?.email && true) enablePush(false); }, [session?.email]); // eslint-disable-line react-hooks/exhaustive-deps
   return null;
 }
+// iPad: forms and reading screens sit in a centered column. iPhone: unchanged.
+function Sheet({ name, children }: { name: string; children: ReactNode }) {
+  const { wide } = useLayout();
+  if (!wide || OWN_LAYOUT.includes(name)) return <>{children}</>;
+  return <View style={{ flex: 1, backgroundColor: '#fff', alignItems: 'center' }}><View style={{ flex: 1, width: '100%', maxWidth: SHEET }}>{children}</View></View>;
+}
 export default function Root() {
   const [ok, err] = useFonts({ AlfaSlabOne_400Regular, Gabarito_600SemiBold, Gabarito_700Bold, Gabarito_800ExtraBold, Yellowtail_400Regular, BebasNeue_400Regular, Righteous_400Regular });
   useEffect(() => { if (ok || err) SplashScreen.hideAsync().catch(() => {}); }, [ok, err]);
   if (!ok && !err) return null;
   return <SafeAreaProvider><AuthProvider><StoreProvider>
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#fff' } }}>
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#fff' } }} screenLayout={({ route, children }) => <Sheet name={route.name}>{children}</Sheet>}>
       {/* No swipe-back on the payment screen: pulling the tape from the left edge would drag the whole screen. The Back button stays. */}
       <Stack.Screen name="pay" options={{ gestureEnabled: false, fullScreenGestureEnabled: false }} />
       <Stack.Screen name="booked" options={{ animation: 'fade', gestureEnabled: false }} />

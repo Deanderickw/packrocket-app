@@ -22,7 +22,7 @@ const KINDS: Record<'customer' | 'mover', { k: PrefKind; title: string; sub: str
     { k: 'messages', title: 'New messages', sub: 'From your customers' },
     { k: 'bookings', title: 'Connections and hires', sub: 'A customer connects with you or hires you' },
     { k: 'cancellations', title: 'Cancellations', sub: 'A customer cancels' },
-    { k: 'reminders', title: 'Move reminders', sub: 'The day before a booked move' },
+    { k: 'reminders', title: 'Move reminders', sub: 'The day before a move you were hired for' },
     { k: 'approval', title: 'Approval and verification', sub: 'Your profile goes live or gets verified' },
     { k: 'promos', title: 'News and offers from PackRocket', sub: 'Off unless you turn it on' },
   ],

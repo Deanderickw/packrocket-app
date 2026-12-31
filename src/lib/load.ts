@@ -29,7 +29,7 @@ export function estimate(m: Mover, items: Record<string, number>) {
   if (m.pricing === 'hourly' && m.rate) return L.count === 0
     ? { hours, total: null, label: `${money(m.rate)}/hr`, line: 'Add your items for an estimate' }
     : { hours, total: m.rate * hours, label: `${money(m.rate)}/hr`, line: `About ${money(m.rate * hours)} for about ${hours} hours` };
-  if (m.pricing === 'start' && m.from) return { hours, total: null, label: 'From ' + money(m.from), line: 'Final price confirmed before you book' };
+  if (m.pricing === 'start' && m.from) return { hours, total: null, label: 'From ' + money(m.from), line: 'Final price confirmed before you hire' };
   if (m.pricing === 'custom') return { hours, total: null, label: 'Custom quote', line: 'Priced for your move, often after a quick look' };
   return { hours, total: null, label: 'Free quote', line: 'Priced from your item list' };
 }

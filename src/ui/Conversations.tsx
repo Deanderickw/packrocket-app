@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActionSheetIOS, Alert, Animated, PanResponder, Platform, Pressable, View } from 'react-native';
 import { unreadChanged } from '../lib/badge';
 import { more, truckFor, useLive, type Convo } from '../lib/live';
@@ -23,7 +23,7 @@ const when = (iso?: string) => {
 };
 
 // One conversation row. Swipe left for Archive and Delete; long-press for the same choices.
-function Row({ c, role, archivedView, act }: { c: Convo; role: 'customer' | 'mover'; archivedView: boolean; act: (c: Convo, a: 'archive' | 'unarchive' | 'remove') => void }) {
+function Row({ c, role, archivedView, act, onOpen, on }: { c: Convo; role: 'customer' | 'mover'; archivedView: boolean; act: (c: Convo, a: 'archive' | 'unarchive' | 'remove') => void; onOpen?: (id: string) => void; on?: boolean }) {
   const x = useRef(new Animated.Value(0)).current, open = useRef(false), swiped = useRef(0);
   const shut = () => { open.current = false; Animated.spring(x, { toValue: 0, useNativeDriver: true, bounciness: 0 }).start(); };
   const pan = useRef(PanResponder.create({
@@ -52,8 +52,8 @@ function Row({ c, role, archivedView, act }: { c: Convo; role: 'customer' | 'mov
       <Pressable accessibilityRole="button" accessibilityLabel={`${first.label} ${c.name}`} onPress={() => { shut(); act(c, first.a); }} style={{ width: ACTION, backgroundColor: '#5F6368', alignItems: 'center', justifyContent: 'center' }}><T bold size={14} color="#fff">{first.label}</T></Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel={`Delete ${c.name}`} onPress={() => { shut(); act(c, 'remove'); }} style={{ width: ACTION, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center' }}><T bold size={14} color="#fff">Delete</T></Pressable>
     </View>
-    <Animated.View {...pan.panHandlers} style={{ transform: [{ translateX: x }], backgroundColor: '#fff' }}>
-      <Pressable accessibilityRole="button" accessibilityHint="Swipe left or long-press to archive or delete" accessibilityLabel={`${c.name}${c.unreadCount ? `, ${c.unreadCount} unread` : ''}`} onPress={() => { if (Date.now() - swiped.current < 400) return; if (open.current) return shut(); router.push({ pathname: '/thread', params: { lead: c.id } }); }} onLongPress={menu} style={{ flexDirection: 'row', gap: 14, alignItems: 'center', paddingVertical: 14 }}>
+    <Animated.View {...pan.panHandlers} style={{ transform: [{ translateX: x }], backgroundColor: on ? '#EEF6F1' : '#fff' }}>
+      <Pressable accessibilityRole="button" accessibilityHint="Swipe left or long-press to archive or delete" accessibilityLabel={`${c.name}${c.unreadCount ? `, ${c.unreadCount} unread` : ''}`} onPress={() => { if (Date.now() - swiped.current < 400) return; if (open.current) return shut(); if (onOpen) return onOpen(c.id); router.push({ pathname: '/thread', params: { lead: c.id } }); }} onLongPress={menu} style={{ flexDirection: 'row', gap: 14, alignItems: 'center', paddingVertical: 14 }}>
         {truck ? <View style={{ width: 74, height: 58, borderRadius: 14, backgroundColor: truck.tint, alignItems: 'center', justifyContent: 'center' }}><Truck m={truck} w={66} /></View>
           : <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: C.fill, alignItems: 'center', justifyContent: 'center' }}><T bold size={18} color={C.green}>{(c.name || '?').trim().charAt(0).toUpperCase()}</T></View>}
         <View style={{ flex: 1, gap: 2 }}>
@@ -68,7 +68,9 @@ function Row({ c, role, archivedView, act }: { c: Convo; role: 'customer' | 'mov
 }
 
 // The Messages list for either side. Keeps the last list per account, so it never flashes empty.
-export function Conversations({ role, archived = false, on = true }: { role: 'customer' | 'mover'; archived?: boolean; on?: boolean }) {
+// With `onOpen` (iPad's side-by-side Messages) a tap opens the chat beside the list instead of on a new screen,
+// the open one is highlighted, and the newest opens by itself when none is picked yet.
+export function Conversations({ role, archived = false, on = true, onOpen, selected }: { role: 'customer' | 'mover'; archived?: boolean; on?: boolean; onOpen?: (id: string) => void; selected?: string }) {
   const live = useLive(more.threads, 15000, on, 'threads'), [gone, setGone] = useState<string[]>([]), [err, setErr] = useState('');
   const all = (live.data ?? []).filter((c) => !gone.includes(c.id));
   const rows = all.filter((c) => c.archived === archived), archivedCount = all.filter((c) => c.archived).length;
@@ -82,9 +84,11 @@ export function Conversations({ role, archived = false, on = true }: { role: 'cu
     if (a === 'archive') return confirm('Archive this conversation?', 'It moves to Archived. You can bring it back any time.', 'Archive', false, go);
     confirm('Delete this conversation?', `It comes off your list. ${role === 'customer' ? 'The mover' : 'The customer'} keeps their copy, and PackRocket keeps a record.`, 'Delete', true, go);
   };
+  const firstId = rows[0]?.id;
+  useEffect(() => { if (onOpen && firstId && (!selected || !rows.some((c) => c.id === selected))) onOpen(firstId); }, [firstId, selected, rows.length]); // eslint-disable-line react-hooks/exhaustive-deps
   return <View>
     {!!err && <T color={C.red} style={{ marginTop: 10 }}>{err}</T>}
-    {rows.map((c) => <Row key={c.id} c={c} role={role} archivedView={archived} act={act} />)}
+    {rows.map((c) => <Row key={c.id} c={c} role={role} archivedView={archived} act={act} onOpen={onOpen} on={!!onOpen && c.id === selected} />)}
     {live.data && rows.length === 0 && <T color={C.mut} style={{ marginTop: 18 }}>{archived ? 'Nothing archived.' : role === 'customer' ? 'No conversations yet.' : 'No conversations yet.'}</T>}
     {!archived && archivedCount > 0 && <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/archived' })} style={{ height: 52, justifyContent: 'center' }}><T bold color={C.green}>Archived ({archivedCount})</T></Pressable>}
   </View>;

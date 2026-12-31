@@ -6,6 +6,7 @@ import { useStore } from '../lib/store';
 import type { Mover } from '../lib/types';
 import { Empty, H, Round, Stars, T, Truck, tap } from './kit';
 import { C, F, shadow } from './theme';
+import { useTabSpace } from './TabBar';
 
 // The truck is always the front of the card. Tapping the top shows the mover's own photos, one at a time.
 export const cardTop = (h: number) => h - 190;
@@ -26,7 +27,9 @@ function Card({ m, w, h, pane = 0 }: { m: Mover; w: number; h: number; pane?: nu
 }
 export function Deck({ movers, onRestart, index, setIndex }: { movers: Mover[]; index: number; setIndex: (n: number) => void; onRestart: () => void }) {
   const { width } = useWindowDimensions(), [box, setBox] = useState(0), s = useStore(), [note, setNote] = useState('');
-  const w = width - 32, h = Math.min(500, box - 84), x = useRef(new Animated.Value(0)).current, m = movers[index], next = movers[index + 1];
+  // On iPad the card stays phone-card sized in the middle of the screen, a little taller.
+  // The card and its buttons stay above the tab bar, which floats over the bottom of the screen.
+  const space = useTabSpace(), w = Math.min(width - 32, 520), h = Math.min(width >= 700 ? 620 : 500, box - 84 - space), x = useRef(new Animated.Value(0)).current, m = movers[index], next = movers[index + 1];
   const [pane, setPane] = useState(0), cardY = useRef(0), deckRef = useRef<React.ComponentRef<typeof View>>(null), tapAt = useRef((_y: number) => {});
   tapAt.current = (y) => { const panes = 1 + (m?.photos.slice(0, 5).length ?? 0); if (panes > 1 && y - cardY.current < cardTop(h)) { tap(); setPane((pane + 1) % panes); } else open.current(); };
   const act = useRef<(d: number) => void>(() => {});
@@ -43,7 +46,7 @@ export function Deck({ movers, onRestart, index, setIndex }: { movers: Mover[]; 
     onPanResponderTerminate: () => Animated.spring(x, { toValue: 0, useNativeDriver: false }).start(),
   }), [x]);
   const tape = (dir: 1 | -1) => <Animated.View pointerEvents="none" style={{ position: 'absolute', top: h * 0.3, [dir > 0 ? 'left' : 'right']: -8, height: 58, width: x.interpolate({ inputRange: dir > 0 ? [0, 110] : [-110, 0], outputRange: dir > 0 ? [0, w + 16] : [w + 16, 0], extrapolate: 'clamp' }), backgroundColor: dir > 0 ? C.green : C.kraft, transform: [{ rotate: `${dir * -6}deg` }], alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}><H size={28} color={dir > 0 ? '#fff' : '#4A2E12'} numberOfLines={1} style={{ fontFamily: F.h8 }}>{dir > 0 ? 'Keep' : 'Pass'}</H></Animated.View>;
-  return <View style={{ flex: 1, paddingHorizontal: 16 }} onLayout={(e) => setBox(e.nativeEvent.layout.height)}>
+  return <View style={{ flex: 1, paddingHorizontal: 16, width: '100%', maxWidth: w + 32, alignSelf: 'center', paddingBottom: space }} onLayout={(e) => setBox(e.nativeEvent.layout.height)}>
     {box > 0 && <View ref={deckRef} onLayout={() => deckRef.current?.measureInWindow((_x, y) => { cardY.current = y; })} style={{ height: h + 10 }}>{m ? <>
       {next && <View style={{ position: 'absolute', top: 14, transform: [{ scale: 0.955 }] }}><Card m={next} w={w} h={h} /></View>}
       <Animated.View {...pan.panHandlers} key={m.id} accessible accessibilityRole="button" accessibilityLabel={`${m.name}. ${estimate(m, s.move.items).label}. Double tap to open.`} accessibilityActions={[{ name: 'activate' }, { name: 'increment', label: 'Keep' }, { name: 'decrement', label: 'Pass' }]} onAccessibilityAction={(e) => e.nativeEvent.actionName === 'activate' ? open.current() : act.current(e.nativeEvent.actionName === 'increment' ? 1 : -1)} style={{ transform: [{ translateX: x }, { rotate: x.interpolate({ inputRange: [-400, 400], outputRange: ['-13deg', '13deg'] }) }] }}><Card m={m} w={w} h={h} pane={pane} />
