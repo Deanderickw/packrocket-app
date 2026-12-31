@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, Linking, Platform, ScrollView, useWindowDimensions, View } from 'react-native';
 import { daysUntil, money } from '../../lib/load';
+import { showPhone } from '../../lib/phone';
 import { api, offerLine, truckFor, useLive } from '../../lib/live';
 import { back, Btn, Dock, Empty, H, T, Top, Truck } from '../../ui/kit';
 import { ErrorLine, Field, niceDate, ReviewCard, StarPicker, StatusChip } from '../../ui/form';
@@ -28,7 +29,7 @@ export default function RequestScreen() {
   };
   const title = { sent: 'Request sent', offered: `${r.moverName} can take your move`, booked: left > 0 ? `${left} days to go` : left === 0 ? 'Move day' : 'Moved in', declined: `${r.moverName} isn't available`, cancelled: 'Canceled', completed: 'Done' }[r.status];
   const rows: [string, string][] = [['Day', niceDate(r.moveDate)], ['Arrival', o?.window || r.preferredTime], ['From', r.pickupAddress], ['To', r.dropoffAddress]].filter((x): x is [string, string] => !!x[1]);
-  return <View style={{ flex: 1, backgroundColor: '#fff' }}><ScrollView contentContainerStyle={{ paddingBottom: 30 }}>
+  return <View style={{ flex: 1, backgroundColor: '#fff' }}><ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" contentContainerStyle={{ paddingBottom: 30 }}>
     <View style={{ backgroundColor: m.tint }}><Top bg={m.tint} /><View style={{ paddingHorizontal: 20, paddingTop: 12, gap: 8 }}><StatusChip status={r.status} /><H size={32}>{title}</H></View><Truck m={m} w={width} /></View>
     <View style={{ padding: 20, gap: 14 }}>
       {r.status === 'sent' && <T size={17}>{r.moverName} has your date, addresses and item list. You'll get an email and see their answer here.</T>}
@@ -37,7 +38,7 @@ export default function RequestScreen() {
         {!!o.message && <View style={{ backgroundColor: C.fill, borderRadius: 20, borderTopLeftRadius: 6, padding: 16 }}><T>{o.message}</T></View>}
         <View style={{ borderTopWidth: 2, borderColor: C.ink }}>{rows.map(([k, v]) => <View key={k} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 16, paddingVertical: 12, borderBottomWidth: 1, borderColor: C.line }}><T color={C.mut}>{k}</T><T bold style={{ flex: 1, textAlign: 'right' }}>{v}</T></View>)}
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, paddingVertical: 14 }}><View style={{ flex: 1 }}><T bold>{offerLine(o)}</T><T size={14} color={C.mut}>{o.pricing === 'hourly' ? 'Final bill is hours worked' : 'Agreed up front'}, paid to the mover on move day</T></View><H size={32}>{money(o.total)}</H></View></View></>}
-      {(r.status === 'booked' || (r.status === 'offered' && r.connected)) && <View style={{ gap: 10 }}><Btn kind={r.status === 'offered' ? 'soft' : undefined} title={`Message ${r.moverName}`} onPress={() => router.push({ pathname: '/thread', params: { lead: r.id } })} />{!!r.moverPhone && <Btn kind="soft" title={`Call ${r.moverPhone}`} onPress={() => Linking.openURL(`tel:${r.moverPhone}`)} />}</View>}
+      {(r.status === 'booked' || (r.status === 'offered' && r.connected)) && <View style={{ gap: 10 }}><Btn kind={r.status === 'offered' ? 'soft' : undefined} title={`Message ${r.moverName}`} onPress={() => router.push({ pathname: '/thread', params: { lead: r.id } })} />{!!r.moverPhone && <Btn kind="soft" title={`Call ${showPhone(r.moverPhone)}`} onPress={() => Linking.openURL(`tel:${r.moverPhone}`)} />}</View>}
       {(r.canReview || editing) && <View style={{ borderWidth: 1, borderColor: '#D0D0D0', borderRadius: 16, padding: 16, gap: 12 }}>
         <H size={22}>How did {r.moverName} do?</H><T size={15} color={C.mut}>Your review shows on their profile with your first name. It helps other people pick a good crew.</T>
         <StarPicker value={stars} onChange={setStars} />

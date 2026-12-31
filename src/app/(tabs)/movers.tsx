@@ -35,7 +35,7 @@ function Row({ m, note }: { m: Mover; note?: string }) {
 function NoExact({ id, others, setService }: { id: ServiceId; others: Mover[]; setService: (id?: ServiceId) => void }) {
   const s = useStore(), space = useTabSpace(), sv = serviceById(id)!, where = s.place ? ` near ${s.place}` : '';
   const related = SERVICES.filter((x) => x.id !== id).map((x) => ({ x, n: s.movers.filter((m) => offers(m, x.id)).length })).filter((r) => r.n > 0).slice(0, 4);
-  return <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: space + 30, gap: 12 }}>
+  return <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: space + 30, gap: 12 }}>
     <View style={{ paddingTop: 10, gap: 6 }}>
       <H size={20}>No movers list {sv.label.toLowerCase()}{where} yet</H>
       <T color={C.mut}>{s.place ? 'Try looking farther, or pick another place.' : 'Set your location to find movers near you.'}</T>

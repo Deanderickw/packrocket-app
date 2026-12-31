@@ -20,7 +20,7 @@ export default function Place() {
     </Pressable>;
   return <View style={{ flex: 1, backgroundColor: '#fff' }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 20, paddingTop: topGap, paddingBottom: 8 }}><H size={26}>Where to look</H><Round icon="close" label="Close" onPress={back} /></View>
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40, gap: 10 }}>
+    <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40, gap: 10 }}>
       <T color={C.mut}>Movers who work in this area show up first.</T>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, height: 52, borderRadius: 14, borderWidth: 1, borderColor: C.border, paddingHorizontal: 14, marginTop: 6 }}>
         <Icon name="search" size={20} color={C.mut} />
