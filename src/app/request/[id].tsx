@@ -9,10 +9,11 @@ import { C } from '../../ui/theme';
 
 // One request, as the customer follows it from sent to booked.
 export default function RequestScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>(), { width } = useWindowDimensions(), { data, reload } = useLive(api.requests, 12000, true, 'requests'), r = data?.find((x) => x.id === id);
+  const { id } = useLocalSearchParams<{ id: string }>(), { width } = useWindowDimensions(), { data, reload, loading } = useLive(api.requests, 12000, true, 'requests'), r = data?.find((x) => x.id === id);
   const [err, setErr] = useState(''), [busy, setBusy] = useState(false), [stars, setStars] = useState(0), [words, setWords] = useState(''), [editing, setEditing] = useState(false);
   if (!data) return <View style={{ flex: 1, justifyContent: 'center', backgroundColor: '#fff' }}><ActivityIndicator color={C.green} /></View>;
-  if (!r) return <Empty title="Request not found" text="It may have been removed." action="Go back" onPress={back} />;
+  // A request that was just sent isn't in the saved list yet: wait for the fresh list before saying it's gone.
+  if (!r) return loading || !data ? <View style={{ flex: 1, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={C.green} /></View> : <Empty title="Request not found" text="It may have been removed." action="Go back" onPress={back} />;
   const m = truckFor(r), o = r.offer, left = daysUntil(r.moveDate);
   const cancel = () => {
     const run = async () => { setBusy(true); try { await api.cancel(r.id); await reload(); } catch (e: any) { setErr(e.message); } setBusy(false); };
@@ -45,7 +46,7 @@ export default function RequestScreen() {
       </View>}
       {!!r.review && !editing && <View><H size={20}>Your review</H><ReviewCard r={r.review} mover={r.moverName} /><T size={15} bold color={C.green} onPress={() => { setStars(r.review!.rating); setWords(r.review!.comment); setEditing(true); }} style={{ paddingVertical: 10 }}>Edit your review</T></View>}
       <ErrorLine text={err} />
-      {['sent', 'offered', 'booked'].includes(r.status) && !r.canReview && !r.review && <T bold color={C.red} onPress={busy ? undefined : cancel} style={{ paddingVertical: 12 }}>{r.status === 'booked' ? 'Cancel this booking' : 'Cancel this request'}</T>}
+      {['sent', 'offered', 'booked'].includes(r.status) && !r.canReview && !r.review && <T bold color={C.red} onPress={busy ? undefined : cancel} style={{ paddingVertical: 12 }}>{r.status === 'booked' ? 'Cancel this move' : 'Cancel this request'}</T>}
     </View></ScrollView>
     {r.status === 'offered' && <Dock>{r.connected ? <Btn title={busy ? 'Hiring' : `Hire ${r.moverName}`} disabled={busy} onPress={hire} /> : <Btn title={`Connect with ${r.moverName}`} onPress={() => router.push({ pathname: '/pay', params: { lead: r.id } })} />}</Dock>}
   </View>;

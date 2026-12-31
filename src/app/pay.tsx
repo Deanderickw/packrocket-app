@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Linking, PanResponder, ScrollView, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Animated, PanResponder, ScrollView, useWindowDimensions, View } from 'react-native';
 import { money } from '../lib/load';
 import { api, useLive } from '../lib/live';
 import { ErrorLine } from '../ui/form';
@@ -61,7 +61,7 @@ export default function Pay() {
     if (!lead) return;
     if (wasConnected.current && !linked) { router.replace({ pathname: '/thread', params: { lead } }); return; }
     if (!linked) return;
-    const t = setTimeout(() => router.replace({ pathname: '/thread', params: { lead } }), 1300);
+    const t = setTimeout(() => router.replace({ pathname: '/thread', params: { lead } }), 900);
     return () => clearTimeout(t);
   }, [lead, linked, r?.id]);
   if (lead && !live.data) return null;
@@ -77,6 +77,6 @@ export default function Pay() {
       <Animated.View style={{ position: 'absolute', left: 0, top: 46, height: 58, width: done2 ? max + ROLL / 2 : Animated.add(x, ROLL / 2), backgroundColor: C.green, overflow: 'hidden', justifyContent: 'center' }}><H size={24} color="#fff" numberOfLines={1} style={{ fontFamily: F.h8, width: 320, marginLeft: 18 }}>PackRocket PackRocket</H></Animated.View>
       <Animated.View {...pan.panHandlers} accessible accessibilityRole="button" accessibilityLabel={`Pull to pay ${FEE} and connect with ${m.name}`} accessibilityActions={[{ name: 'activate' }]} onAccessibilityAction={() => seal.current()} style={{ position: 'absolute', left: done2 ? max : x, top: 33, width: ROLL, height: ROLL, borderRadius: ROLL, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center' }}><View style={{ width: 52, height: 52, borderRadius: 52, backgroundColor: '#F0DDB8', alignItems: 'center', justifyContent: 'center' }}><Icon name="chevs" size={26} color="#6B4423" /></View></Animated.View></View>
     <ErrorLine text={err} />
-    {done2 ? <View style={{ gap: 10, marginTop: 6 }}><Btn title={`Message ${m.name}`} onPress={() => router.replace({ pathname: '/thread', params: { lead } })} />{!!r?.moverPhone && <Btn kind="soft" title={`Call ${m.name}`} onPress={() => Linking.openURL(`tel:${r.moverPhone}`)} />}<T size={14} color={C.mut} style={{ textAlign: 'center' }}>Want them for the job? Hire {m.name} from your request. You'll pay them directly.</T></View>
+    {done2 ? <View style={{ gap: 10, marginTop: 6, alignItems: 'center' }}><ActivityIndicator color={C.green} /><T size={15} color={C.mut} style={{ textAlign: 'center' }}>Opening your chat with {m.name}…</T></View>
       : <T size={14} color={C.mut} style={{ textAlign: 'center', marginTop: 4 }}>Hiring your mover is a separate, free step.</T>}</ScrollView></View>;
 }
