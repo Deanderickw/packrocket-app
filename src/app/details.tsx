@@ -22,7 +22,7 @@ const Label = ({ text, optional }: { text: string; optional?: boolean }) => <T s
 const Small = ({ label, value, onChange, placeholder, w, caps, num, max, error }: { label: string; value: string; onChange: (s: string) => void; placeholder: string; w?: number; caps?: boolean; num?: boolean; max?: number; error?: string }) => <View style={{ gap: 5, width: w, flex: w ? undefined : 1 }}><Label text={label} optional={num} /><TextInput accessibilityLabel={label} accessibilityHint={error} value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={C.faint} autoCapitalize={caps ? 'characters' : 'words'} keyboardType={num ? 'number-pad' : 'default'} maxLength={max} autoCorrect={false} style={{ fontSize: 16, color: C.ink, borderWidth: error ? 1.5 : 1, borderColor: error ? C.red : C.border, borderRadius: 14, paddingHorizontal: 14, height: 50 }} /></View>;
 const Field = ({ label, value, onChange, placeholder, lines, phone, error, optional }: { label: string; value: string; onChange: (s: string) => void; placeholder?: string; lines?: number; phone?: boolean; error?: string; optional?: boolean }) => <View style={{ gap: 5 }}><Label text={label} optional={optional} /><TextInput accessibilityLabel={label} accessibilityHint={error} value={value} onChangeText={phone ? (v) => onChange(formatPhone(v, value)) : onChange} keyboardType={phone ? 'phone-pad' : undefined} autoComplete={phone ? 'tel' : undefined} textContentType={phone ? 'telephoneNumber' : undefined} maxLength={phone ? 14 : undefined} placeholder={placeholder ?? (phone ? '(251) 123-4567' : undefined)} placeholderTextColor="#6B6F73" multiline={!!lines} style={{ fontSize: 16, color: C.ink, borderWidth: error ? 1.5 : 1, borderColor: error ? C.red : '#D0D0D0', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, minHeight: lines ? lines * 24 + 24 : 48, textAlignVertical: 'top' }} /><Err text={error} /></View>;
 export default function Details() {
-  const { mover } = useLocalSearchParams<{ mover?: string }>(), { move, edit, mover: find, search, clearMove } = useStore(), m = find(mover), L = measure(move.items), days = useMemo(() => upcomingDays(45), []);
+  const { mover } = useLocalSearchParams<{ mover?: string }>(), { move, edit, mover: find, search, clearMove } = useStore(), m = find(mover), L = measure(move.items, move.other), days = useMemo(() => upcomingDays(45), []);
   const { session } = useAuth(), [busy, setBusy] = useState(false), [err, setErr] = useState(''), name = move.name || (session?.role === 'customer' ? session.name : '') || '', phone = move.phone ?? '';
   // Leaving this screen with a pickup city and state looks for movers there.
   const pickup = placeOk('x', move.fromCity, move.fromState) ? `${(move.fromCity ?? '').trim()}, ${(move.fromState ?? '').trim().toUpperCase()}` : '', latest = useRef(pickup);
@@ -35,7 +35,7 @@ export default function Details() {
   useEffect(() => { if (L.count > 0) setErr((e) => (e.startsWith('Your truck is empty') ? '' : e)); }, [L.count]);
   const startOver = () => Alert.alert('Clear your move details?', 'This clears your date, addresses and notes. Your item list stays.', [
     { text: 'Cancel', style: 'cancel' },
-    { text: 'Clear', style: 'destructive', onPress: () => { latest.current = ''; const items = move.items; clearMove(); edit({ items }); } },
+    { text: 'Clear', style: 'destructive', onPress: () => { latest.current = ''; const items = move.items, other = move.other; clearMove(); edit({ items, other }); } },
   ]);
   const [tried, setTried] = useState(false), scroll = useRef<ScrollViewInstance>(null), at = useRef<Record<string, number>>({}), sect = useRef(0) as React.MutableRefObject<number> & { current2?: number };
   const need = useMemo(() => {
@@ -65,12 +65,12 @@ export default function Details() {
   const sendReal = async () => {
     if (!m) return;
     // Never send a request with an empty truck, even straight after signing in.
-    if (measure(move.items).count === 0) { setTried(true); setErr('Your truck is empty. Add items to continue.'); return; }
+    if (measure(move.items, move.other).count === 0) { setTried(true); setErr('Your truck is empty. Add items to continue.'); return; }
     setBusy(true); setErr('');
     try {
       const where = (a: string, n: string) => [a.trim(), n.trim()].filter(Boolean).join(' (') + (n.trim() ? ')' : '');
       const fromAddr = fullAddress(move.from, move.fromCity, move.fromState, move.fromZip), toAddr = fullAddress(move.to, move.toCity, move.toState, move.toZip);
-      const j = await call('/api/leads', { body: { moverId: m.id, customerName: name.trim(), customerPhone: toE164(phone) || phone.trim(), customerEmail: getSession()?.email, moveDate: move.date, preferredTime: move.window, pickupAddress: where(fromAddr, move.fromNote), dropoffAddress: where(toAddr, move.toNote), homeSize: `${L.count} items, ${L.pct}% of a 16 ft truck`, notes: move.note.trim() || undefined, items: move.items } });
+      const j = await call('/api/leads', { body: { moverId: m.id, customerName: name.trim(), customerPhone: toE164(phone) || phone.trim(), customerEmail: getSession()?.email, moveDate: move.date, preferredTime: move.window, pickupAddress: where(fromAddr, move.fromNote), dropoffAddress: where(toAddr, move.toNote), homeSize: `${L.count} items, ${L.pct}% of a 16 ft truck`, notes: move.note.trim() || undefined, items: move.items, otherItems: (move.other ?? []).filter((o) => o.qty > 0) } });
       router.dismissTo('/');
       if (j.leadId) router.push(`/request/${j.leadId}`); else router.push('/moves');
       enablePush(true); // iOS asks once, so they hear when the mover answers

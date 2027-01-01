@@ -15,8 +15,10 @@ export type Mover = {
 export type MoveStatus = 'plan' | 'sent' | 'offer' | 'booked';
 export type Offer = { moverId: string; pricing: Pricing; rate?: number; total: number; hours?: number; message: string; crew: string; fees: string };
 export type Message = { id: string; mine: boolean; text: string };
+// Something the customer typed in because it isn't on the list (a treadmill, a safe, a pool table).
+export type OtherItem = { name: string; size: 'Small' | 'Medium' | 'Large'; qty: number };
 export type Move = {
   name: string; phone: string; from: string; fromNote: string; to: string; toNote: string;
   fromCity?: string; fromState?: string; fromZip?: string; toCity?: string; toState?: string; toZip?: string; date: string; window: string; note: string;
-  items: Record<string, number>; status: MoveStatus; moverId: string | null; offer: Offer | null; messages: Message[]; done: string[];
+  items: Record<string, number>; other?: OtherItem[]; status: MoveStatus; moverId: string | null; offer: Offer | null; messages: Message[]; done: string[];
 };

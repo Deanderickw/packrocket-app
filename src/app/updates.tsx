@@ -8,7 +8,7 @@ import { C } from '../ui/theme';
 
 export default function Updates() {
   const topGap = useTopGap(22);
-  const { move, movers } = useStore(), L = measure(move.items);
+  const { move, movers } = useStore(), L = measure(move.items, move.other);
   const go = (to: string) => () => { back(); router.push(to as never); };
   const rows: [string, string, ArtName, () => void][] = [[L.count ? `${L.count} items on your list` : 'Add your items', 'Prices get sharper with the full list', 'it-sofa', go('/items')], [`${movers.length} movers to look through`, move.date ? `For ${shortDate(move.date)}` : 'Pick a date for sharper prices', 'truck', go('/movers')]];
   return <ScrollView style={{ backgroundColor: '#fff' }} contentContainerStyle={{ padding: 20, paddingTop: topGap }}><View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }}><H size={30}>Updates</H><Round icon="close" label="Close" onPress={back} /></View>

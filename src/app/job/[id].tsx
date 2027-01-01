@@ -7,7 +7,8 @@ import { fromApi } from '../../lib/movers';
 import { call, getSession } from '../../lib/api';
 import type { ArtName } from '../../ui/art';
 import { safetyMenu } from '../../lib/report';
-import { Art, back, Btn, Dock, Empty, H, Round, Segments, T, Top } from '../../ui/kit';
+import { Art, back, Btn, Dock, Empty, H, Icon, Round, Segments, T, Top } from '../../ui/kit';
+import type { OtherItem } from '../../lib/types';
 import { ErrorLine, Field, niceDate, ReviewCard, StatusChip } from '../../ui/form';
 import { useAuth } from '../../lib/auth';
 import { C } from '../../ui/theme';
@@ -27,12 +28,12 @@ export default function JobScreen() {
   useEffect(() => {
     if (!j) return;
     if (j.offer_pricing) { setKind(j.offer_pricing === 'hourly' ? 'Hourly' : 'Fixed price'); setRate(String(j.offer_rate ?? '')); setHours(j.offer_hours ?? 3); setTotal(String(j.offer_total ?? '')); setWin(j.offer_window ?? ''); setMsg(j.offer_message ?? ''); return; }
-    setWin(j.preferred_time ?? WINDOWS[0]); if (j.items) setHours(measure(j.items).hours);
+    setWin(j.preferred_time ?? WINDOWS[0]); if (j.items) setHours(measure(j.items, (j.items as any)?.other).hours);
     call('/api/movers/by-email', { query: { email: getSession()?.email ?? '' } }).then((r) => { const m = fromApi(r.record); if (m.pricing === 'hourly' && m.rate) setRate(String(m.rate)); else { setKind('Fixed price'); if (m.from) setTotal(String(m.from)); } }).catch(() => {});
   }, [j?.id, j?.offer_pricing]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!signedIn || !data) return <View style={{ flex: 1, justifyContent: 'center', backgroundColor: '#fff' }}><ActivityIndicator color={C.green} /></View>;
   if (!j) return <Empty title="Request not found" text="It may have been removed." action="Go back" onPress={back} />;
-  const n = j.items ? measure(j.items).count : 0, open = j.status === 'sent' || j.status === 'offered';
+  const n = j.items ? measure(j.items, (j.items as any)?.other).count : 0, open = j.status === 'sent' || j.status === 'offered';
   const r = Number(rate), t = kind === 'Hourly' ? r * hours : Number(total), ok = kind === 'Hourly' ? r > 0 && hours > 0 : t > 0;
   const act = async (f: () => Promise<unknown>) => { setBusy(true); setErr(''); try { await f(); await reload(); } catch (e: any) { setErr(e.message); } setBusy(false); };
   const send = () => act(() => api.offer(j.id, kind === 'Hourly' ? { pricing: 'hourly', rate: r, hours, window: win, message: msg } : { pricing: 'fixed', total: t, window: win, message: msg }));
@@ -43,9 +44,9 @@ export default function JobScreen() {
     <View style={wide ? [column(PAGE - 64), { flexDirection: 'row', gap: 40, alignItems: 'flex-start' }] : undefined}>
     <View style={wide ? { flex: 1 } : undefined}>
     <StatusChip status={j.status} mover /><H size={32} style={{ marginTop: 8 }}>{j.status === 'booked' ? j.customer_name : j.customer_name.split(' ')[0]}, {niceDate(j.move_date)}</H>
-    <View style={{ marginTop: 12 }}><Row k="From" v={j.pickup_address} /><Row k="To" v={j.dropoff_address} /><Row k="Wants arrival" v={j.preferred_time} /><Row k="Size" v={n ? `${n} items, ${measure(j.items!).pct}% of a 16 ft truck` : j.home_size} /></View>
+    <View style={{ marginTop: 12 }}><Row k="From" v={j.pickup_address} /><Row k="To" v={j.dropoff_address} /><Row k="Wants arrival" v={j.preferred_time} /><Row k="Size" v={n ? `${n} items, ${measure(j.items!, (j.items as any)?.other).pct}% of a 16 ft truck` : j.home_size} /></View>
     {!!j.notes && <View style={{ borderLeftWidth: 2, borderColor: '#D0D0D0', paddingLeft: 12, marginTop: 14 }}><T size={14} bold color={C.mut}>Notes</T><T>{j.notes}</T></View>}
-    {n > 0 && <><H size={20} style={{ marginTop: 20 }}>What's moving</H><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>{ITEMS.filter((i) => (j.items![i.id] ?? 0) > 0).map((i) => <View key={i.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: C.fill, borderRadius: 12, paddingRight: 12 }}><Art name={i.art as ArtName} w={40} h={36} /><T size={15} bold>{j.items![i.id]} {i.name.split(',')[0]}</T></View>)}</View></>}
+    {n > 0 && <><H size={20} style={{ marginTop: 20 }}>What's moving</H><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>{ITEMS.filter((i) => (j.items![i.id] ?? 0) > 0).map((i) => <View key={i.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: C.fill, borderRadius: 12, paddingRight: 12 }}><Art name={i.art as ArtName} w={40} h={36} /><T size={15} bold>{j.items![i.id]} {i.name.split(',')[0]}</T></View>)}{(Array.isArray((j.items as any)?.other) ? (j.items as any).other as OtherItem[] : []).map((o, k) => <View key={`o${k}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.fill, borderRadius: 12, paddingHorizontal: 12, minHeight: 36 }}><Icon name="box" color={C.green} size={18} /><T size={15} bold>{o.qty} {o.name}</T><T size={13} color={C.mut}>{o.size}</T></View>)}</View></>}
     {(j.status === 'booked' || (j.status === 'offered' && j.connected)) && <View style={{ marginTop: 22, gap: 10 }}>{j.status === 'booked' ? <><H size={20}>Hired</H><T>{j.customer_name} hired you at {money(j.offer_total ?? 0)}{j.offer_window ? `, arriving ${j.offer_window}` : ''}.</T></> : <><H size={20}>Connected</H><T>{j.customer_name.split(' ')[0]} connected with you. They haven't hired you yet.</T></>}
       <View style={{ flexDirection: 'row', gap: 10 }}><Btn title="Message" style={{ flex: 1 }} onPress={() => router.push({ pathname: '/thread', params: { lead: j.id } })} />{!!j.customer_phone && <Btn kind="soft" title="Call" style={{ flex: 1 }} onPress={() => Linking.openURL(`tel:${j.customer_phone}`)} />}</View>{!!j.customer_phone && <T size={14} color={C.mut}>{j.customer_phone}</T>}</View>}
     {open && !j.connected && <T size={15} color={C.mut} style={{ marginTop: 18 }}>Messaging and calling open when {j.customer_name.split(' ')[0]} connects with you.</T>}

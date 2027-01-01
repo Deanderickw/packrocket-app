@@ -4,17 +4,17 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useAuth } from './auth';
 import { estimate, upcomingDays } from './load';
 import { searchMovers } from './movers';
-import type { Mover, Move } from './types';
+import type { Mover, Move, OtherItem } from './types';
 
 // Everything a guest plans stays on the phone, so closing the app loses nothing.
 const KEY = 'packrocket.v2';
-const fresh = (): Move => ({ name: '', phone: '', from: '', fromNote: '', to: '', toNote: '', fromCity: '', fromState: '', fromZip: '', toCity: '', toState: '', toZip: '', date: '', window: '8 to 10 AM', note: '', items: {}, status: 'plan', moverId: null, offer: null, messages: [], done: [] });
+const fresh = (): Move => ({ name: '', phone: '', from: '', fromNote: '', to: '', toNote: '', fromCity: '', fromState: '', fromZip: '', toCity: '', toState: '', toZip: '', date: '', window: '8 to 10 AM', note: '', items: {}, other: [], status: 'plan', moverId: null, offer: null, messages: [], done: [] });
 
 type Saved = { place: string; move: Move; kept: string[]; blocked: string[] };
 type Store = Saved & {
   ready: boolean; movers: Mover[]; loading: boolean; failed: boolean; waking: boolean; within: number; setWithin: (miles: number) => void; refreshIfStale: () => void;
   search: (p: string) => void; retry: () => void; block: (id: string) => void; unblockAll: () => void;
-  edit: (m: Partial<Move>) => void; clearMove: () => void; setItem: (id: string, q: number) => void; keep: (id: string) => boolean;
+  edit: (m: Partial<Move>) => void; clearMove: () => void; setItem: (id: string, q: number) => void; addOther: (name: string, size: OtherItem['size']) => void; setOther: (i: number, q: number) => void; keep: (id: string) => boolean;
   mover: (id?: string | null) => Mover | undefined;
 };
 const Ctx = createContext<Store | null>(null);
@@ -72,6 +72,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       edit: (m) => move(() => m),
       clearMove: () => set((p) => ({ ...p, move: fresh(), place: '' })),
       setItem: (id, q) => move((m) => ({ items: { ...m.items, [id]: Math.max(0, q) } })),
+      // Typed-in items: adding the same name and size again adds one more; a count of 0 removes it.
+      addOther: (name, size) => move((m) => { const list = [...(m.other ?? [])], n = name.trim().slice(0, 60), i = list.findIndex((o) => o.name.toLowerCase() === n.toLowerCase() && o.size === size); if (!n) return {}; if (i >= 0) list[i] = { ...list[i], qty: Math.min(50, list[i].qty + 1) }; else if (list.length < 20) list.push({ name: n, size, qty: 1 }); return { other: list }; }),
+      setOther: (i, q) => move((m) => { const list = [...(m.other ?? [])]; if (!list[i]) return {}; if (q <= 0) list.splice(i, 1); else list[i] = { ...list[i], qty: Math.min(50, q) }; return { other: list }; }),
       keep: (id) => { if (s.kept.includes(id)) { set((p) => ({ ...p, kept: p.kept.filter((x) => x !== id) })); return true; } if (s.kept.length > 2) return false; set((p) => ({ ...p, kept: [...p.kept, id] })); return true; },
       mover: (id) => movers.find((m) => m.id === id),
     };

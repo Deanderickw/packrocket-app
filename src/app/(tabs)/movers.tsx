@@ -18,7 +18,7 @@ import { column, PAGE, useLayout } from '../../lib/layout';
 const MODES = ['Swipe', 'List', 'Map'] as const, SORTS = ['Best fit', 'Price', 'Rating'] as const;
 
 function Row({ m, note }: { m: Mover; note?: string }) {
-  const s = useStore(), e = estimate(m, s.move.items);
+  const s = useStore(), e = estimate(m, s.move.items, s.move.other);
   return <Pressable accessibilityRole="button" onPress={() => router.push(`/mover/${m.id}`)} style={{ flexDirection: 'row', gap: 14, alignItems: 'center', paddingVertical: 14, borderBottomWidth: 1, borderColor: C.line }}>
     <Thumb m={m} />
     <View style={{ flex: 1 }}>
@@ -89,7 +89,7 @@ export default function Movers() {
   // Movers who offer the picked service, near the customer. Without a service, everyone nearby.
   const pool = useMemo(() => (service ? s.movers.filter((m) => offers(m, service)) : s.movers), [s.movers, service]);
   const rows = useMemo(() => {
-    const w = q.toLowerCase().split(/\s+/).filter(Boolean), price = (m: Mover) => estimate(m, s.move.items).total ?? m.from ?? Infinity;
+    const w = q.toLowerCase().split(/\s+/).filter(Boolean), price = (m: Mover) => estimate(m, s.move.items, s.move.other).total ?? m.from ?? Infinity;
     const r = pool.filter((m) => { const t = [m.name, m.city, m.area, m.tagline, ...m.services].join(' ').toLowerCase(); return w.every((x) => t.includes(x)); });
     return sort === 'Best fit' ? r : [...r].sort((a, b) => sort === 'Price' ? price(a) - price(b) : (b.rating ?? 0) - (a.rating ?? 0));
   }, [q, sort, pool, s.move.items]);

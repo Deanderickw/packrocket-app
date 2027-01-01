@@ -16,7 +16,7 @@ import { column, PAGE, useLayout } from '../../lib/layout';
 import { Grid } from '../../ui/Grid';
 
 export const JobRow = ({ j, onPress }: { j: Job; onPress: () => void }) => {
-  const n = j.items ? measure(j.items).count : 0;
+  const n = j.items ? measure(j.items, (j.items as any)?.other).count : 0;
   return <Pressable accessibilityRole="button" onPress={onPress} style={{ flexDirection: 'row', gap: 14, alignItems: 'center', paddingVertical: 14, borderBottomWidth: 1, borderColor: C.line }}>
     <View style={{ width: 58, height: 62, borderRadius: 14, backgroundColor: C.fill, alignItems: 'center', justifyContent: 'center' }}><T size={13} bold color={C.mut}>{niceDate(j.move_date).split(',')[0]}</T><H size={24}>{j.move_date?.slice(8, 10).replace(/^0/, '')}</H></View>
     <View style={{ flex: 1, gap: 3 }}><View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}><View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }}>{j.status === 'sent' && !j.mover_seen_at && <View accessibilityLabel="New" style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: '#D93025' }} />}<T bold={j.status === 'sent' && !j.mover_seen_at} numberOfLines={1} style={{ flexShrink: 1 }}>{j.customer_name.split(' ')[0]}</T></View><StatusChip status={j.status} mover /></View>

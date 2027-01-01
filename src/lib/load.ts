@@ -1,4 +1,4 @@
-import type { Mover } from './types';
+import type { Mover, OtherItem } from './types';
 export type Item = { id: string; name: string; note: string; room: string; art: string; volume: number };
 // Volumes are cubic feet on a 16 ft truck of about 800 cubic feet.
 export const ITEMS: Item[] = [
@@ -15,15 +15,18 @@ export const ITEMS: Item[] = [
   { id: 'bike', name: 'Bike', note: '', room: 'Bedroom', art: 'it-bike', volume: 25 },
   { id: 'box', name: 'Packed boxes', note: 'Medium size', room: 'Boxes', art: 'it-box', volume: 4.5 },
 ];
-export function measure(items: Record<string, number>) {
+// Cubic feet for a typed-in item, by the size the customer picked.
+export const OTHER_VOLUME = { Small: 5, Medium: 20, Large: 50 } as const;
+export function measure(items: Record<string, number>, other: OtherItem[] = []) {
   let count = 0, volume = 0;
-  for (const i of ITEMS) { const q = items[i.id] ?? 0; count += q; volume += q * i.volume; }
+  for (const i of ITEMS) { const q = Number(items[i.id]) || 0; count += q; volume += q * i.volume; }
+  for (const o of Array.isArray(other) ? other : []) { const q = Number(o.qty) || 0; count += q; volume += q * (OTHER_VOLUME[o.size] ?? 20); }
   return { count, volume, pct: Math.round(volume / 8), hours: Math.max(2, Math.round((2 + volume / 204) * 2) / 2) };
 }
 export const money = (n: number) => '$' + Math.round(n).toLocaleString('en-US');
 // What this mover costs for this load. null means we cannot say until they quote.
-export function estimate(m: Mover, items: Record<string, number>) {
-  const L = measure(items), hours = Math.max(2, L.hours + (m.hourAdjust ?? 0));
+export function estimate(m: Mover, items: Record<string, number>, other?: OtherItem[]) {
+  const L = measure(items, other), hours = Math.max(2, L.hours + (m.hourAdjust ?? 0));
   // Card labels: $100/hr, From $100, Free quote, Custom quote. An hourly estimate for the
   // customer's own items goes in `line` and `total`.
   if (m.pricing === 'hourly' && m.rate) return L.count === 0
