@@ -18,6 +18,8 @@ const GAP = 4; // the even ring of space between the circle and the bottom of th
 // The bar floats over the screens, so what's behind it shows through the notch and the glass circle.
 // Screens leave this much room at the bottom (the map tab lets the map run underneath).
 export const useTabSpace = () => BAR + useSafeAreaInsets().bottom;
+// How far the green circle rises above the top of the bar: anything sitting on the bar must clear it.
+export const BALL_RISE = BALL + GAP - DEPTH;
 const AnimatedSvg = Animated.createAnimatedComponent(Svg);
 
 // One wide bar drawn once with the notch in its middle, slid sideways so the notch sits under the tab.

@@ -11,7 +11,7 @@ import { column, PAGE, useLayout } from '../lib/layout';
 import { Grid } from './Grid';
 
 // The truck inventory: the My items tab and the request form's "Add items" both use it.
-export function ItemsEditor({ footer, onCancel, sheet, bottom = 0 }: { footer: (count: number) => ReactNode; onCancel?: () => void; sheet?: boolean; bottom?: number }) {
+export function ItemsEditor({ footer, onCancel, sheet, bottom = 0, clear = 0 }: { footer: (count: number) => ReactNode; onCancel?: () => void; sheet?: boolean; bottom?: number; clear?: number }) {
   const { wide } = useLayout();
   const insets = useSafeAreaInsets(), top = sheet ? 4 : insets.top, { move, setItem, addOther, setOther } = useStore(), L = measure(move.items, move.other);
   const [name, setName] = useState(''), [size, setSize] = useState<'Small' | 'Medium' | 'Large'>('Medium');
@@ -36,6 +36,7 @@ export function ItemsEditor({ footer, onCancel, sheet, bottom = 0 }: { footer: (
         <Btn title="Add item" kind="soft" disabled={!name.trim()} onPress={add} />
       </View>
     </ScrollView>
-    <View style={{ paddingHorizontal: 20, paddingVertical: 12, marginBottom: bottom, borderTopWidth: 1, borderColor: C.line, backgroundColor: '#fff' }}><View style={column(560)}>{footer(L.count)}</View></View>
+    {/* On the My items tab the bar's green circle rises into this strip, so the strip adds room for it (`clear`). */}
+    <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 12 + clear, marginBottom: bottom, borderTopWidth: 1, borderColor: C.line, backgroundColor: '#fff' }}><View style={column(560)}>{footer(L.count)}</View></View>
   </View>;
 }
